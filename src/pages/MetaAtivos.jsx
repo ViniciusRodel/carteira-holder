@@ -5,12 +5,14 @@ import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
 import CampoEdicaoInline from "../components/CampoEdicaoInline";
 import { formatarMoeda, formatarPercentual } from "../lib/formato";
+import { useToast } from "../lib/useToast";
 
 export default function MetaAtivos() {
   const { classes, metaAtivos, atualizarAtivo, removerAtivo, adicionarAtivo } = useCarteira();
   const [classeAtiva, setClasseAtiva] = useState("Todos");
   const [novo, setNovo] = useState({ codigo: "", nota: "", precoTeto: "", classe: classes[0] });
   const { ordenacao, alternarOrdem } = useOrdenacao(null, "desc");
+  const { toasts, add: addToast } = useToast();
 
   const abas = ["Todos", ...classes];
 
@@ -19,11 +21,21 @@ export default function MetaAtivos() {
     return aplicarOrdenacao(base, ordenacao);
   }, [metaAtivos, classeAtiva, ordenacao]);
 
-  const th = (campo, label, className = "") => (
-    <ThOrdenavel campo={campo} ordenacao={ordenacao} onOrdenar={alternarOrdem} className={className}>
+  const th = (campo, label, className = "", tooltip) => (
+    <ThOrdenavel campo={campo} ordenacao={ordenacao} onOrdenar={alternarOrdem} className={className} tooltip={tooltip}>
       {label}
     </ThOrdenavel>
   );
+
+  function aplicarComoCotacao(ativo) {
+    if (ativo.precoTeto === ativo.cotacao) return;
+    const anterior = ativo.cotacao;
+    atualizarAtivo(ativo.codigo, { cotacao: ativo.precoTeto });
+    addToast(
+      `${ativo.codigo}: cotação ${formatarMoeda(anterior)} → ${formatarMoeda(ativo.precoTeto)}`,
+      "compra"
+    );
+  }
 
   const totalCarteira = filtrados.reduce((acc, a) => acc + a.pctCarteira, 0);
 
@@ -47,7 +59,9 @@ export default function MetaAtivos() {
         <h1 className="page-title">Carteira Meta — Ativos</h1>
         <p className="page-subtitle">
           Cadastre cada ativo com sua Nota (peso dentro da classe) e Preço Teto. % Classe e % Carteira são calculados
-          automaticamente.
+          automaticamente. <strong>Preço teto é só referência</strong> — não entra em nenhum cálculo da carteira. A
+          cotação usada no Dashboard, Posição Atual e Rebalanceamento só muda na aba <strong>Cotações</strong> (ou
+          clicando na seta ao lado do preço teto abaixo para aplicar esse valor como cotação atual).
         </p>
       </header>
 
@@ -121,7 +135,12 @@ export default function MetaAtivos() {
                 {th("codigo", "Código")}
                 {th("classe", "Classe")}
                 {th("nota", "Nota", "alinhar-direita")}
-                {th("precoTeto", "Preço teto (R$)", "alinhar-direita")}
+                {th(
+                  "precoTeto",
+                  "Preço teto (R$)",
+                  "alinhar-direita",
+                  "Somente referência — não afeta Dashboard, Posição Atual ou Rebalanceamento. Use a seta para aplicar como cotação atual."
+                )}
                 {th("pctClasse", "% da classe", "alinhar-direita")}
                 {th("pctMetaClasse", "% meta classe", "alinhar-direita")}
                 {th("pctCarteira", "% da carteira", "alinhar-direita")}
@@ -146,12 +165,23 @@ export default function MetaAtivos() {
                     />
                   </td>
                   <td className="alinhar-direita">
-                    <CampoEdicaoInline
-                      valor={a.precoTeto}
-                      formato="moeda"
-                      ariaLabel={`Preço teto de ${a.codigo} em reais`}
-                      onCommit={(novoValor) => atualizarAtivo(a.codigo, { precoTeto: novoValor })}
-                    />
+                    <span className="meta-ativos-preco-teto">
+                      <span className="num">{formatarMoeda(a.precoTeto)}</span>
+                      <button
+                        type="button"
+                        className="botao botao-icone meta-ativos-aplicar-cotacao"
+                        onClick={() => aplicarComoCotacao(a)}
+                        disabled={a.precoTeto === a.cotacao}
+                        title={
+                          a.precoTeto === a.cotacao
+                            ? "Cotação já igual ao preço teto"
+                            : `Aplicar ${formatarMoeda(a.precoTeto)} como cotação atual (afeta Dashboard, Posição Atual e Rebalanceamento)`
+                        }
+                        aria-label={`Aplicar preço teto de ${a.codigo} como cotação atual`}
+                      >
+                        {a.precoTeto === a.cotacao ? "✓" : "→"}
+                      </button>
+                    </span>
                   </td>
                   <td className="alinhar-direita num">{formatarPercentual(a.pctClasse)}</td>
                   <td className="alinhar-direita num">{formatarPercentual(a.pctMetaClasse)}</td>
@@ -179,6 +209,16 @@ export default function MetaAtivos() {
           </table>
         </div>
       </div>
+
+      {toasts.length > 0 && (
+        <div className="toast-container">
+          {toasts.map((t) => (
+            <div key={t.id} className={`toast toast--${t.tipo}`}>
+              ✓ {t.msg}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

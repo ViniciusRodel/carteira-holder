@@ -1194,6 +1194,33 @@ th.th-ordenavel--ativo .th-seta-icone {
   z-index: 6;
 }
 
+/* ---------- Preço teto (Meta — Ativos): valor fixo + aplicar como cotação ---------- */
+.meta-ativos-preco-teto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.meta-ativos-aplicar-cotacao {
+  padding: 2px 5px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-tertiary);
+  border-radius: var(--radius-sm);
+}
+
+.meta-ativos-aplicar-cotacao:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.meta-ativos-aplicar-cotacao:disabled {
+  color: var(--positive);
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Remove spinners nativos e alinha comportamento do input[type=number] */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {

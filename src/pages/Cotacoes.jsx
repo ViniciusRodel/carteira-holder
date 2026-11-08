@@ -50,8 +50,8 @@ export default function Cotacoes() {
     return aplicarOrdenacao(base, ordenacao);
   }, [ativos, busca, ordenacao]);
 
-  const th = (campo, label, className = "") => (
-    <ThOrdenavel campo={campo} ordenacao={ordenacao} onOrdenar={alternarOrdem} className={className}>
+  const th = (campo, label, className = "", tooltip) => (
+    <ThOrdenavel campo={campo} ordenacao={ordenacao} onOrdenar={alternarOrdem} className={className} tooltip={tooltip}>
       {label}
     </ThOrdenavel>
   );
@@ -109,7 +109,9 @@ export default function Cotacoes() {
         <h1 className="page-title">Cotações</h1>
         <p className="page-subtitle">
           Ações, FIIs, ETFs e criptomoedas atualizam automaticamente a cada 15 min via brapi.dev.
-          Renda fixa é sempre manual.
+          Renda fixa é sempre manual. <strong>A Cotação aqui é o preço usado em todos os cálculos</strong> —
+          Dashboard, Posição Atual e Rebalanceamento (diferente do "Preço teto" da aba Meta — Ativos, que é só
+          referência).
         </p>
       </header>
 
@@ -205,7 +207,12 @@ export default function Cotacoes() {
                 {th("codigo", "Código")}
                 {th("classe", "Classe")}
                 <th className="alinhar-centro">Fonte</th>
-                {th("cotacao", "Cotação (R$)", "alinhar-direita")}
+                {th(
+                  "cotacao",
+                  "Cotação (R$)",
+                  "alinhar-direita",
+                  "Preço usado em todos os cálculos: Dashboard, Posição Atual e Rebalanceamento."
+                )}
                 <th className="alinhar-centro">Atualizar</th>
               </tr>
             </thead>
