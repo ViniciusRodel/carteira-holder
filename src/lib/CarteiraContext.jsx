@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { ATIVOS_INICIAIS, METAS_CLASSE_INICIAIS, CLASSES } from "./dadosIniciais";
-import { storage } from "./storage";
+import { storage, persistencia } from "./storage";
 import {
   valorTotalInvestido,
   resumoPorClasse,
@@ -55,6 +55,20 @@ export function CarteiraProvider({ children }) {
     atualizando: false,
     erro: null,
   });
+
+  // Modo nuvem (Artifact): outro aparelho/aba gravou -> recarrega aquele pedaço.
+  // O efeito de salvar logo abaixo vê o mesmo valor e não regrava.
+  useEffect(
+    () =>
+      persistencia.assinarRemoto((docId) => {
+        if (docId === "ativos") setAtivos(storage.carregarAtivos(ATIVOS_INICIAIS));
+        else if (docId === "metasClasse") setMetasClasse(storage.carregarMetasClasse(METAS_CLASSE_INICIAIS));
+        else if (docId === "aporte") setAporte(storage.carregarAporte(1000));
+        else if (docId === "excluidos") setExcluidos(new Set(storage.carregarExcluidos([])));
+        else if (docId === "historico") setHistorico(storage.carregarHistorico());
+      }),
+    []
+  );
 
   useEffect(() => storage.salvarAtivos(ativos), [ativos]);
   useEffect(() => storage.salvarMetasClasse(metasClasse), [metasClasse]);

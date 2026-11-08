@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../lib/AuthContext";
+import { persistencia } from "../lib/storage";
 
 const ITENS = [
   { to: "/", label: "Dashboard", icone: IconeDashboard },
@@ -13,6 +15,13 @@ const ITENS = [
 ];
 
 export default function Sidebar() {
+  const { usuario, sair } = useAuth();
+  const status = useSyncExternalStore(persistencia.assinar, persistencia.status);
+  const textoRodape = status.erro
+    ? status.erro
+    : status.modo === "nuvem"
+      ? status.salvando ? "Salvando na nuvem…" : "Sincronizado na nuvem"
+      : "Dados salvos neste dispositivo";
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -37,9 +46,18 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="sidebar-footer">
+      {usuario && (
+        <div className="sidebar-sessao">
+          <span className="sidebar-sessao-usuario" title="Usuário conectado">{usuario}</span>
+          <button type="button" className="botao botao-ghost sidebar-sessao-sair" onClick={sair}>
+            Sair
+          </button>
+        </div>
+      )}
+
+      <div className={`sidebar-footer${status.erro ? " sidebar-footer--erro" : ""}`} role="status">
         <span className="sidebar-footer-dot" />
-        Dados salvos neste dispositivo
+        {textoRodape}
       </div>
     </aside>
   );

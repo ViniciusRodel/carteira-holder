@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { storage } from "./storage";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { storage, usarNuvem, desligarNuvem, persistencia, aplicarRemoto } from "./storage";
 
 beforeEach(() => {
   localStorage.clear();
@@ -102,5 +102,80 @@ describe("limparTudo", () => {
     expect(localStorage.getItem("carteira:brapiToken")).toBeNull();
     expect(localStorage.getItem("carteira:historico")).toBeNull();
     expect(localStorage.getItem("outraApp:config")).toBe("mantido");
+  });
+});
+
+describe("storage — modo nuvem (Artifact)", () => {
+  afterEach(() => desligarNuvem());
+
+  it("lê da cópia hidratada do banco e grava via gravador, sem tocar o localStorage", () => {
+    const gravar = vi.fn();
+    usarNuvem({ dados: { ativos: [{ codigo: "BBAS3" }], aporte: 250 }, criarGravador: () => ({ gravar, temPendente: () => false }) });
+
+    expect(storage.carregarAtivos([])).toEqual([{ codigo: "BBAS3" }]);
+    expect(storage.carregarAporte(1000)).toBe(250);
+    expect(storage.carregarHistorico()).toEqual([]); // ausente no banco -> fallback
+
+    storage.salvarAporte(300);
+    expect(gravar).toHaveBeenCalledWith("aporte", 300);
+    expect(storage.carregarAporte(0)).toBe(300);
+    expect(localStorage.getItem("carteira:aporte")).toBeNull();
+  });
+
+  it("não regrava um valor que não mudou", () => {
+    const gravar = vi.fn();
+    usarNuvem({ dados: { aporte: 250 }, criarGravador: () => ({ gravar, temPendente: () => false }) });
+    storage.salvarAporte(250);
+    expect(gravar).not.toHaveBeenCalled();
+  });
+
+  it("token da brapi continua só no localStorage", () => {
+    const gravar = vi.fn();
+    usarNuvem({ dados: {}, criarGravador: () => ({ gravar, temPendente: () => false }) });
+    storage.salvarBrapiToken("segredo");
+    expect(gravar).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("carteira:brapiToken"))).toBe("segredo");
+  });
+
+  it("expõe o status para a sidebar", () => {
+    let aoMudar;
+    usarNuvem({ dados: {}, criarGravador: (fn) => { aoMudar = fn; return { gravar: vi.fn(), temPendente: () => false }; } });
+    const ouvinte = vi.fn();
+    const cancelar = persistencia.assinar(ouvinte);
+    aoMudar({ salvando: true, erro: null });
+    expect(persistencia.status()).toEqual({ modo: "nuvem", salvando: true, erro: null });
+    expect(ouvinte).toHaveBeenCalled();
+    cancelar();
+  });
+});
+
+describe("storage — nuvem: banco vazio e mudanças remotas", () => {
+  afterEach(() => desligarNuvem());
+
+  it("banco vazio: devolve o padrão e NÃO grava a carteira de exemplo na nuvem", () => {
+    const gravar = vi.fn();
+    usarNuvem({ dados: {}, criarGravador: () => ({ gravar, temPendente: () => false }) });
+    const padrao = [{ codigo: "EXEMPLO" }];
+    const lido = storage.carregarAtivos(padrao);
+    storage.salvarAtivos(lido); // o efeito de salvar do Context roda logo após montar
+    expect(gravar).not.toHaveBeenCalled();
+  });
+
+  it("aplicarRemoto atualiza a memória e avisa os assinantes", () => {
+    usarNuvem({ dados: { aporte: 100 }, criarGravador: () => ({ gravar: vi.fn(), temPendente: () => false }) });
+    const ouvinte = vi.fn();
+    const cancelar = persistencia.assinarRemoto(ouvinte);
+    aplicarRemoto("aporte", 200);
+    expect(ouvinte).toHaveBeenCalledWith("aporte");
+    expect(storage.carregarAporte(0)).toBe(200);
+    aplicarRemoto("aporte", 200); // igual: não avisa de novo
+    expect(ouvinte).toHaveBeenCalledTimes(1);
+    cancelar();
+  });
+
+  it("aplicarRemoto não sobrescreve escrita local pendente", () => {
+    usarNuvem({ dados: { aporte: 100 }, criarGravador: () => ({ gravar: vi.fn(), temPendente: () => true }) });
+    aplicarRemoto("aporte", 999);
+    expect(storage.carregarAporte(0)).toBe(100);
   });
 });

@@ -22,6 +22,8 @@ Usuário: único, uso pessoal. Carteira de exemplo com ~55 ativos fictícios car
 | Desktop | Tauri v1 (Rust + WebView2) |
 | Build | Vite 5.4 |
 | Estilo | CSS puro com variáveis (tema escuro fixo) |
+| Nuvem | Supabase (Postgres + Auth + Realtime) — opcional, via `.env` |
+| Web | GitHub Pages (workflow `.github/workflows/pages.yml`) |
 | Testes | Vitest (unitário/integração) + Testing Library + MSW · Playwright (E2E) |
 | TypeScript | Não — JavaScript puro |
 
@@ -50,10 +52,13 @@ O instalador final fica em:
 
 ```
 src/
-  App.jsx                  # Rotas (HashRouter) + CarteiraProvider
+  App.jsx                  # AuthProvider -> modo local: app direto; modo nuvem: Login -> carrega nuvem -> app
+  App.test.jsx             # Portão local/nuvem, carga da nuvem, sync ao vivo na tela, logout, erro de carga
   main.jsx                 # Entry point React
 
   pages/                   # Uma tela por arquivo
+    Login.jsx               # Tela de login (Supabase Auth), bloqueio após 5 tentativas
+    Login.test.jsx
     Dashboard.jsx           # KPIs, cards por classe, gráficos, botão Redefinir dados
     Cotacoes.jsx            # Tabela de cotações, token brapi.dev, botão ↻ por ativo, edição inline
     MetaClasses.jsx         # Sliders de % alvo por classe
@@ -82,13 +87,22 @@ src/
     CampoEdicaoInline.test.jsx
 
   lib/
+    auth.js                 # Regras puras do login: usuário -> e-mail, mensagens de erro, bloqueio
+    auth.test.js
+    AuthContext.jsx         # useAuth() -> { modo, carregando, sessao, usuario, entrar, sair }; `cliente` injetável
+    supabaseCliente.js      # createClient a partir do .env; null sem configuração (= modo local)
+    nuvem/
+      supabase.js           # Tabela carteira_docs: carregar, enviar (migração), escritor, Realtime
+      gravador.js           # Fila de escrita: 1 por doc por vez, agrupa rajadas, retenta offline, descarrega no logout
+      conectarCarteira.js   # Orquestra: lê nuvem -> migra local se vazia -> modo nuvem do storage -> assina
+      *.test.js
     CarteiraContext.jsx     # Estado global (Context API) — única fonte de verdade
     CarteiraContext.test.jsx # Integração: brapi.dev/CoinGecko mockados via MSW
     calculos.js             # Cálculos puros (sem UI): rebalanceamento, déficit, % meta/atual
     calculos.test.js
     proventos.js            # Puro: normaliza resposta brapi de dividendos, cruza com quantidade, monta resumo
     proventos.test.js
-    storage.js              # localStorage centralizado (chaves prefixadas "carteira:")
+    storage.js              # localStorage centralizado (chaves "carteira:") + modo nuvem (memória + gravador)
     storage.test.js
     dadosIniciais.js        # Seed com ~55 ativos fictícios (exemplo de portfólio diversificado)
     formato.js              # formatarMoeda, formatarPercentual, formatarQuantidade, etc.
@@ -106,6 +120,7 @@ src/
     components.css              # Estilos de todos os componentes (tabela, modal, toast, badge, etc.)
 
   test/
+    supabaseFalso.js        # Cliente Supabase em memória (tabela, Realtime, auth) para os testes
     setupTests.js           # cleanup() automático do Testing Library entre testes (Vitest setupFiles)
 
 e2e/                       # Playwright — roda contra `npm run dev` (Chromium)
@@ -115,6 +130,38 @@ e2e/                       # Playwright — roda contra `npm run dev` (Chromium)
 playwright.config.js
 vite.config.js             # Config do Vite + bloco `test` do Vitest
 ```
+
+---
+
+## Nuvem (Supabase) — login e sincronização PC ↔ celular
+
+- **Dois modos**, decididos por `.env` (ver `.env.example`, nunca commitar o `.env`):
+  - sem `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` → **modo local**: sem login, tudo no localStorage
+    (é o modo dos testes; o Playwright força variáveis vazias no `webServer.env`);
+  - com elas → **modo nuvem**: login do Supabase Auth, carteira na tabela `carteira_docs`.
+- Login: o campo "Usuário" aceita só o nome (ex: `fulano`), completado com `VITE_DOMINIO_LOGIN`
+  para formar o e-mail da conta (o domínio real fica só no `.env`/Variables). Nenhuma senha/hash no código. 5 falhas de credencial → bloqueio local de 30s.
+  Sessão persistida pelo supabase-js (localStorage), então o app abre logado.
+- Banco: `supabase/schema.sql` (rodar no SQL Editor). Uma linha por (usuário, doc), docs `ativos`,
+  `metasClasse`, `aporte`, `excluidos`, `historico`, valor em `jsonb`. RLS: cada usuário só vê as próprias
+  linhas; `anon` sem acesso. Token brapi e cache de proventos **não** vão para a nuvem (ficam por aparelho).
+- Fluxo após login (`conectarCarteira`): lê os docs → **se a nuvem está vazia e o aparelho tem carteira
+  local, envia a local** (migração do primeiro login: é assim que os dados do PC sobem) → `storage` passa
+  a ler da memória e gravar via `gravador` → Realtime (`postgres_changes`, filtro `user_id`) aplica mudanças
+  de outros aparelhos (`aplicarRemoto` → `persistencia.assinarRemoto` → `CarteiraContext` recarrega o
+  pedaço). Escrita local pendente vence a remota, e uma releitura que cruzou com uma alteração local
+  (`marcaLocal`) é descartada. Migração ignora carteira igual ao seed. Logout não acontece se algo não
+  pôde ser salvo; fechar/esconder a aba descarrega a fila. Banco vazio + aparelho sem dados (celular novo) →
+  mostra o seed de exemplo mas **não grava** (memória é pré-marcada com o fallback).
+- Conflito: last-writer-wins por documento (ex: `historico` inteiro). Uso por uma pessoa em dois aparelhos
+  é o cenário previsto; edições simultâneas no mesmo doc em dois aparelhos podem perder uma delas.
+- Web: GitHub Pages pelo workflow `pages.yml` (push na master), com `VITE_*` vindos das *Variables* do
+  repositório. A chave anon é pública por natureza — segurança = login + RLS. Desabilitar "Allow new
+  users to sign up" no Supabase (só a conta do dono existe).
+- Desktop: `npm run tauri:build` lê o mesmo `.env` → o instalador já sai em modo nuvem.
+- Histórico: antes do Supabase houve uma versão publicada como Artifact no claude.ai
+  (https://claude.ai/artifact/CMZ1c34kNSb6GGArqjqUD4) — a CSP do claude.ai bloqueia chamadas a outros
+  hosts (brapi, CoinGecko, Supabase), por isso foi abandonada.
 
 ---
 
@@ -289,7 +336,7 @@ O modal manual de compra/venda **não** congela o plano (é operação avulsa).
 
 ## Testes
 
-157 testes automatizados no total. Convenção: arquivo de teste
+211 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
 sempre ao lado do arquivo testado (`Foo.jsx` → `Foo.test.jsx`), exceto os E2E, que ficam
 em `e2e/` na raiz.
 

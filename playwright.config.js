@@ -23,5 +23,9 @@ export default defineConfig({
     url: "http://localhost:1420",
     reuseExistingServer: !process.env.CI,
     timeout: 30000,
+    // Força o modo local (sem Supabase/login) mesmo com um .env configurado:
+    // variáveis já presentes no ambiente têm prioridade sobre o .env no Vite.
+    // Atenção: com reuseExistingServer, um `npm run dev` seu já rodando é reaproveitado.
+    env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "" },
   },
 });

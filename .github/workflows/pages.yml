@@ -1,0 +1,59 @@
+# Publica a versão web no GitHub Pages a cada push na master (ou manualmente).
+# A configuração do Supabase vem das "Variables" do repositório
+# (Settings > Secrets and variables > Actions > Variables):
+#   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_DOMINIO_LOGIN
+# A chave anon/publishable é pública por natureza; os dados são protegidos
+# pelo login + RLS (supabase/schema.sql).
+name: Publicar versão web
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Conferir configuração do Supabase
+        # Sem isto o site sairia em modo local, sem login.
+        run: |
+          test -n "${{ vars.VITE_SUPABASE_URL }}" || { echo "::error::Variable VITE_SUPABASE_URL não definida"; exit 1; }
+          test -n "${{ vars.VITE_SUPABASE_ANON_KEY }}" || { echo "::error::Variable VITE_SUPABASE_ANON_KEY não definida"; exit 1; }
+          test -n "${{ vars.VITE_DOMINIO_LOGIN }}" || { echo "::error::Variable VITE_DOMINIO_LOGIN não definida"; exit 1; }
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_DOMINIO_LOGIN: ${{ vars.VITE_DOMINIO_LOGIN }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
