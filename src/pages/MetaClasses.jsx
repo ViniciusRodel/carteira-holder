@@ -33,6 +33,7 @@ export default function MetaClasses() {
                   max="100"
                   step="0.5"
                   className="slider-classe"
+                  aria-label={`Meta de ${classe} (%)`}
                   style={{ "--slider-cor": cor }}
                   value={metasClasse[classe]}
                   onChange={(e) => atualizarMetaClasse(classe, parseFloat(e.target.value))}
@@ -55,7 +56,7 @@ export default function MetaClasses() {
           <h2 className="painel-titulo">Atual vs. meta por classe</h2>
         </div>
         <div className="tabela-wrap">
-          <table className="tabela">
+          <table className="tabela tabela--cards">
             <thead>
               <tr>
                 <th>Classe</th>
@@ -70,11 +71,11 @@ export default function MetaClasses() {
                 const diff = r.pctAtual - r.pctMeta;
                 return (
                   <tr key={r.classe}>
-                    <td style={{ color: corDaClasse(r.classe), fontWeight: 600 }}>{r.classe}</td>
-                    <td className="alinhar-direita num">{formatarPercentual(r.pctMeta)}</td>
-                    <td className="alinhar-direita num">{formatarMoeda(r.valorAtual)}</td>
-                    <td className="alinhar-direita num">{formatarPercentual(r.pctAtual)}</td>
-                    <td className={`alinhar-direita num ${diff < 0 ? "negativo" : "positivo"}`}>
+                    <td className="cel-larga" style={{ color: corDaClasse(r.classe), fontWeight: 600 }}>{r.classe}</td>
+                    <td className="alinhar-direita num" data-label="% Meta">{formatarPercentual(r.pctMeta)}</td>
+                    <td className="alinhar-direita num" data-label="Valor atual">{formatarMoeda(r.valorAtual)}</td>
+                    <td className="alinhar-direita num" data-label="% Atual">{formatarPercentual(r.pctAtual)}</td>
+                    <td className={`alinhar-direita num ${diff < 0 ? "negativo" : "positivo"}`} data-label="Diferença">
                       {formatarPercentualComSinal(diff)}
                     </td>
                   </tr>

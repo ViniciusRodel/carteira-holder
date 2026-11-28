@@ -71,9 +71,13 @@ src/
     Proventos.test.jsx      # Estado sem token, tabela de ativos, busca individual, filtro por aba, estado vazio
     Historico.jsx           # Registro de todas as operações realizadas
     Historico.test.jsx      # Confirmação dupla do botão "Limpar histórico"
+    Projecao.jsx            # Simulador de juros compostos (valor inicial, % a.a. efetiva, aporte mensal); estado local
 
   components/
-    Sidebar.jsx             # Navegação lateral fixa
+    Sidebar.jsx             # Sidebar (desktop) + barra superior e barra inferior com menu "Mais" (≤ 900px).
+                            #   ITENS: item com `curto` vai para a barra inferior; sessão/Sair/status ficam no "Mais"
+    OrdenarMobile.jsx       # Seletor "Ordenar por" que só aparece ≤ 600px (o thead some quando a tabela vira cards)
+    GraficoProjecao.jsx     # SVG — barras empilhadas aportado + juros, uma por ano (Projeção)
     CardClasse.jsx          # Card de resumo de cada classe (Dashboard)
     GraficoPizza.jsx        # SVG puro (sem lib externa) — pizza atual vs meta
     GraficoBarras.jsx       # SVG puro (sem lib externa) — barras atual vs meta
@@ -98,7 +102,8 @@ src/
       *.test.js
     CarteiraContext.jsx     # Estado global (Context API) — única fonte de verdade
     CarteiraContext.test.jsx # Integração: brapi.dev/CoinGecko mockados via MSW
-    calculos.js             # Cálculos puros (sem UI): rebalanceamento, déficit, % meta/atual
+    calculos.js             # Cálculos puros (sem UI): rebalanceamento, déficit, % meta/atual,
+                            #   casasQuantidade (cripto: 8 casas; resto: inteiro), projetarPatrimonio
     calculos.test.js
     proventos.js            # Puro: normaliza resposta brapi de dividendos, cruza com quantidade, monta resumo
     proventos.test.js
@@ -108,7 +113,7 @@ src/
     formato.js              # formatarMoeda, formatarPercentual, formatarQuantidade, etc.
     formato.test.js
     coresClasse.js          # Mapeamento classe de ativo -> variável CSS de cor (CORES_CLASSE)
-    useOrdenacao.js         # Hook: useOrdenacao(campo, dir) + aplicarOrdenacao(lista, ordenacao)
+    useOrdenacao.js         # Hook: useOrdenacao(campo, dir) → { ordenacao, alternarOrdem, definirOrdem } + aplicarOrdenacao
     useOrdenacao.test.js
     useToast.js             # Hook de toast local por tela (usado em Rebalanceamento.jsx e Cotacoes.jsx)
 
@@ -118,6 +123,7 @@ src/
     fonts.css                 # @font-face
     graficos.css               # Estilos específicos de GraficoPizza/GraficoBarras
     components.css              # Estilos de todos os componentes (tabela, modal, toast, badge, etc.)
+    responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); importado por último
 
   test/
     supabaseFalso.js        # Cliente Supabase em memória (tabela, Realtime, auth) para os testes
@@ -277,6 +283,13 @@ Resposta: json[id].brl
 ---
 
 ## Padrões de código — convenções a respeitar
+
+**Tabelas responsivas (≤ 600px viram cards)**
+`<table className="tabela tabela--cards">`; `td.codigo-ativo` + `td.cel-classe` formam o título do card;
+cada valor leva `data-label="Rótulo"`; `col-sec` some no celular; `cel-acoes` = linha de botões;
+`cel-larga` = largura total. Tabela ordenável ganha `<OrdenarMobile>` acima dela.
+Acima de 600px, `.tabela-wrap` rola dentro do painel (altura máx. da tela) para o cabeçalho ficar fixo.
+No Rebalanceamento, 601–1440px escondem `% Atual`/`% Meta` (`.col-media`) e ≤ 900px também `Cotação`/`Qtd.`.
 
 **Colunas ordenáveis**
 Todo `<th>` que deve ser ordenável usa `ThOrdenavel` com prop `tooltip` para colunas técnicas:
@@ -455,3 +468,8 @@ em `e2e/` na raiz.
   sequencial — mesmo padrão de controle de `Cotacoes.jsx` — para tornar esse tipo de falha visível
   e diagnosticável ativo a ativo, em vez de só um contador agregado de erro. Causa raiz do HTTP de
   erro ainda não diagnosticada (ver Backlog e Problemas conhecidos)
+- Tela **Projeção patrimonial** (`/projecao`) + `projetarPatrimonio` (taxa anual efetiva, aportes no fim do mês),
+  quantidade fracionada para cripto no Rebalanceamento (`casasQuantidade`), e refatoração responsiva:
+  barra inferior + "Mais" no celular, tabelas em cards ≤ 600px, cabeçalho fixo nas tabelas, Rebalanceamento
+  cabendo em 1280px (janela Tauri padrão). Mantido de propósito: sem token brapi, o lote de cotações
+  (B3 e cripto) continua bloqueado, como já testado em `CarteiraContext.test.jsx`

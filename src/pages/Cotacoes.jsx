@@ -4,6 +4,7 @@ import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
 import CampoEdicaoInline from "../components/CampoEdicaoInline";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda } from "../lib/formato";
 import { useToast } from "../lib/useToast";
 
@@ -13,6 +14,12 @@ function formatarHora(data) {
   if (!data) return null;
   return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
+
+const COLUNAS_MOBILE = [
+  { campo: "codigo", label: "Código" },
+  { campo: "classe", label: "Classe" },
+  { campo: "cotacao", label: "Cotação" },
+];
 
 export default function Cotacoes() {
   const {
@@ -43,7 +50,7 @@ export default function Cotacoes() {
     setTimeout(() => setTokenSalvo(false), 2500);
   }
 
-  const { ordenacao, alternarOrdem } = useOrdenacao(null, "desc");
+  const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao(null, "desc");
 
   const filtrados = useMemo(() => {
     const base = ativos.filter((a) => a.codigo.toLowerCase().includes(busca.toLowerCase()));
@@ -196,12 +203,14 @@ export default function Cotacoes() {
             className="input-base"
             style={{ maxWidth: 220 }}
             placeholder="Buscar código..."
+            aria-label="Buscar código"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
+        <OrdenarMobile colunas={COLUNAS_MOBILE} ordenacao={ordenacao} onDefinir={definirOrdem} />
         <div className="tabela-wrap">
-          <table className="tabela">
+          <table className="tabela tabela--cards">
             <thead>
               <tr>
                 {th("codigo", "Código")}
@@ -225,10 +234,10 @@ export default function Cotacoes() {
                 return (
                   <tr key={ativo.codigo}>
                     <td className="codigo-ativo">{ativo.codigo}</td>
-                    <td>
+                    <td className="cel-classe">
                       <ClassePill classe={ativo.classe} />
                     </td>
-                    <td className="alinhar-centro">
+                    <td className="alinhar-centro" data-label="Fonte">
                       {autoAtualiza ? (
                         <span className="cotacoes-fonte-badge cotacoes-fonte-badge--auto" title="Atualizado automaticamente via brapi.dev">
                           auto
@@ -239,7 +248,7 @@ export default function Cotacoes() {
                         </span>
                       )}
                     </td>
-                    <td className="alinhar-direita">
+                    <td className="alinhar-direita" data-label="Cotação (R$)">
                       <CampoEdicaoInline
                         valor={ativo.cotacao}
                         ariaLabel={`Cotação de ${ativo.codigo} em reais`}
@@ -257,11 +266,12 @@ export default function Cotacoes() {
                         }}
                       />
                     </td>
-                    <td className="alinhar-centro">
+                    <td className="alinhar-centro cel-acoes">
                       {autoAtualiza ? (
                         <button
                           className={`cotacoes-btn-atualizar ${estado === "ok" ? "cotacoes-btn-atualizar--ok" : estado === "erro" ? "cotacoes-btn-atualizar--erro" : ""}`}
                           title={`Atualizar cotação de ${ativo.codigo}`}
+                          aria-label={`Atualizar cotação de ${ativo.codigo}`}
                           onClick={() => atualizarUm(ativo.codigo, ativo.classe)}
                           disabled={estado === true}
                         >
@@ -276,7 +286,7 @@ export default function Cotacoes() {
               })}
               {filtrados.length === 0 && (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={5} className="cel-larga">
                     <div className="empty-state">
                       <p className="empty-state-titulo">Nenhum ativo encontrado</p>
                       <p>Ajuste o termo de busca.</p>

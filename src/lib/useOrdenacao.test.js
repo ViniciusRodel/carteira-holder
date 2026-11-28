@@ -35,6 +35,16 @@ describe("useOrdenacao", () => {
   });
 });
 
+describe("useOrdenacao.definirOrdem (seletor do celular)", () => {
+  it("define campo e direção diretamente, sem alternar", () => {
+    const { result } = renderHook(() => useOrdenacao("codigo", "asc"));
+    act(() => result.current.definirOrdem("valorAportar", "asc"));
+    expect(result.current.ordenacao).toEqual({ campo: "valorAportar", direcao: "asc" });
+    act(() => result.current.definirOrdem("valorAportar", "asc"));
+    expect(result.current.ordenacao).toEqual({ campo: "valorAportar", direcao: "asc" });
+  });
+});
+
 describe("aplicarOrdenacao", () => {
   it("retorna a lista original quando não há campo de ordenação", () => {
     const lista = [{ codigo: "B" }, { codigo: "A" }];

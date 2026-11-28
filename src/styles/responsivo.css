@@ -1,0 +1,366 @@
+/* styles/responsivo.css
+ * Breakpoints (CSS não aceita variável em @media, então ficam fixos aqui):
+ *   ≤ 900px  navegação mobile (barra superior + barra inferior). Abaixo dos 960px da janela Tauri.
+ *   ≤ 600px  celular: tabelas viram cards, campos e botões maiores.
+ */
+
+:root {
+  --bottom-nav-h: 64px;
+}
+
+/* ---------- Base: nada força a página a ficar mais larga que a tela ---------- */
+.content-area {
+  min-width: 0; /* flex item: sem isso, tabelas largas esticam a página inteira */
+}
+
+/* Nomes longos (ex.: títulos de renda fixa com banco, taxa e vencimento) quebram linha em vez de alargar a tabela */
+table.tabela td.codigo-ativo {
+  white-space: normal;
+  min-width: 120px;
+  max-width: 200px;
+}
+/* Campos numéricos da tabela mostram o valor inteiro (ex.: frações de cripto com 8 casas) */
+table.tabela .input-tabela {
+  min-width: 12ch;
+}
+
+/* Tabela rola dentro do painel com altura limitada: assim o cabeçalho (sticky top),
+   a coluna Código (sticky left) e OP (sticky right) continuam visíveis ao rolar. */
+@media (min-width: 601px) {
+  .tabela-wrap {
+    overflow: auto;
+    max-height: calc(100vh - 140px);
+  }
+  /* cabeçalho acima das células fixas do corpo (Código e OP têm z-index 2) */
+  table.tabela thead th { z-index: 3; }
+  table.tabela thead th:first-child,
+  table.tabela thead th.col-sticky-right { z-index: 4; }
+}
+
+/* Desktop médio (inclui a janela Tauri padrão de 1280px): sugestão de compra visível sem rolar */
+@media (min-width: 601px) and (max-width: 1440px) {
+  .tabela--rebal .col-media { display: none; }
+}
+
+.rebal-resumo {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+/* Seletor "Ordenar por" só aparece no celular (o cabeçalho da tabela some) */
+.ordenar-mobile {
+  display: none;
+}
+
+/* ---------- Navegação mobile: escondida no desktop ---------- */
+.topbar,
+.bottom-nav,
+.mais-overlay {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar {
+    display: none;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-alerta {
+    margin-left: auto;
+    color: var(--negative);
+    font-size: 18px;
+  }
+  .bottom-nav-link--alerta { color: var(--negative); }
+
+  .topbar .sidebar-brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .content-area {
+    padding: 20px 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 24px);
+  }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-subtle);
+    z-index: 60;
+  }
+
+  .bottom-nav-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    background: none;
+    border: 0;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-body);
+  }
+  .bottom-nav-link--active {
+    color: var(--accent);
+  }
+
+  /* Folha "Mais" */
+  .mais-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 55;
+  }
+  .mais-folha {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: folha-sobe 0.18s ease;
+  }
+  .mais-folha .sidebar-link {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .mais-folha nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* sessão e status de sincronização (na sidebar desktop ficam no rodapé) */
+  .mais-folha .sidebar-sessao {
+    margin-top: 8px;
+    padding: 12px 4px 4px 12px;
+  }
+  .mais-folha .sidebar-sessao-sair { min-height: 44px; }
+
+  /* Toast e modal acima da barra inferior */
+  .toast-container {
+    left: 16px;
+    right: 16px;
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 12px);
+  }
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0 0 calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    z-index: 70;
+  }
+  .modal-caixa {
+    max-width: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  /* Tablet: Rebalanceamento sem Cotação/Qtd. para a sugestão de compra caber */
+  .tabela--rebal .col-sec { display: none; }
+
+  /* Alvos de toque */
+  .botao,
+  .aba-botao {
+    min-height: 44px;
+  }
+  .rebal-op-btn,
+  .cotacoes-btn-atualizar,
+  .botao-icone {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+}
+
+@keyframes folha-sobe {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 600px) {
+  .page-title { font-size: 24px; }
+  .kpi-bloco-valor { font-size: 26px; }
+
+  /* 16px evita o zoom automático do iOS ao focar num campo */
+  .input-base,
+  .input-tabela,
+  select {
+    font-size: 16px;
+  }
+  .input-base { min-height: 44px; }
+
+  .painel-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .painel-header .input-base {
+    max-width: none !important;
+    width: 100%;
+  }
+
+  .rebal-config,
+  .form-novo-ativo {
+    padding: 16px;
+  }
+  .rebal-config .campo-form,
+  .form-novo-ativo .campo-form {
+    min-width: 0 !important;
+    flex: 1 1 100%;
+  }
+  .form-novo-ativo .botao { width: 100%; justify-content: center; }
+
+  .ordenar-mobile {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 14px 0;
+  }
+  .ordenar-mobile select {
+    flex: 1;
+  }
+  .ordenar-mobile .botao {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* ----- Tabelas viram cards ----- */
+  .tabela-wrap { overflow-x: visible; }
+
+  table.tabela--cards,
+  table.tabela--cards tbody,
+  table.tabela--cards tfoot {
+    display: block;
+  }
+  table.tabela--cards thead { display: none; }
+
+  table.tabela--cards tbody { padding: 12px; }
+
+  table.tabela--cards tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: center;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+  table.tabela--cards tbody tr:hover { background: var(--bg-panel-raised); }
+
+  table.tabela--cards td,
+  table.tabela--cards td:first-child,
+  table.tabela--cards td.col-sticky-right {
+    display: block;
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none !important;
+    box-shadow: none;
+    text-align: left;
+    white-space: normal;
+    min-width: 0;
+  }
+
+  table.tabela--cards td.alinhar-direita,
+  table.tabela--cards td.alinhar-centro {
+    text-align: left;
+  }
+
+  table.tabela--cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-tertiary);
+    margin-bottom: 2px;
+  }
+
+  /* Linha de título do card: código à esquerda, classe à direita */
+  table.tabela--cards td.codigo-ativo { order: -2; font-size: 15px; }
+  table.tabela--cards td.cel-classe { order: -1; justify-self: end; }
+  table.tabela--cards .cel-larga { grid-column: 1 / -1; }
+  table.tabela--cards .col-sec { display: none; }
+
+  table.tabela--cards td.cel-acoes {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  table.tabela--cards .input-tabela {
+    text-align: left;
+    border-color: var(--border-strong);
+    background: var(--bg-deep);
+    padding: 8px 10px;
+    min-height: 44px;
+  }
+
+  table.tabela--cards tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    background: var(--bg-panel-raised);
+    border-top: 1px solid var(--border-strong);
+  }
+  table.tabela--cards tfoot td {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  table.tabela--cards tfoot td:empty { display: none; }
+}
+
+/* ---------- Gráficos no celular: largura mínima legível, com rolagem lateral ---------- */
+@media (max-width: 600px) {
+  .grafico-pizza-wrap,
+  .grafico-barras-wrap {
+    padding: 16px;
+  }
+  .grafico-rolagem {
+    overflow-x: auto;
+  }
+  .grafico-rolagem svg {
+    min-width: var(--grafico-min-w, 560px);
+  }
+  .grafico-proj text {
+    font-size: 13px;
+  }
+}

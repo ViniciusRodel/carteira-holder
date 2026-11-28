@@ -15,6 +15,8 @@ import {
   tabelaMetaAtivos,
   tabelaPosicaoAtual,
   metasClasseValidas,
+  casasQuantidade,
+  projetarPatrimonio,
 } from "./calculos";
 
 function ativo(overrides = {}) {
@@ -292,5 +294,58 @@ describe("tabelaMetaAtivos / tabelaPosicaoAtual", () => {
     expect(posicaoLinha.valorInvestido).toBe(50);
     expect(posicaoLinha.pctAtualClasse).toBe(1);
     expect(posicaoLinha.pctAtualCarteira).toBe(1);
+  });
+});
+
+describe("quantidade fracionada no rebalanceamento", () => {
+  const metas = { "Ações": 50, "Criptomoedas": 50 };
+  const acao = (quantidade) => ativo({ codigo: "ITUB3", classe: "Ações", nota: 1, cotacao: 30, quantidade });
+  const btc = (quantidade) => ativo({ codigo: "BTC", classe: "Criptomoedas", nota: 1, cotacao: 325000, quantidade });
+  const linha = (linhas, codigo) => linhas.find((l) => l.codigo === codigo);
+
+  it("casasQuantidade: cripto aceita 8 casas, o resto só unidades inteiras", () => {
+    expect(casasQuantidade("Criptomoedas")).toBe(8);
+    expect(casasQuantidade("Ações")).toBe(0);
+    expect(casasQuantidade("Renda Fixa")).toBe(0);
+  });
+
+  it("cripto recebe sugestão fracionada mesmo quando o aporte não paga 1 unidade", () => {
+    const r = linha(calcularRebalanceamento([acao(100), btc(0.001)], metas, 1000), "BTC");
+    expect(r.qtdComprar).toBe(0.00307692); // 8 casas, arredondado para baixo
+    expect(r.vlrCompra).toBeLessThanOrEqual(r.valorAportar);
+  });
+
+  it("ações continuam em unidades inteiras", () => {
+    const r = linha(calcularRebalanceamento([acao(0), btc(0.01)], metas, 100), "ITUB3");
+    expect(r.qtdComprar).toBe(3); // R$ 100 / R$ 30
+  });
+});
+
+describe("projetarPatrimonio", () => {
+  const perto = (a, b) => expect(Math.abs(a - b)).toBeLessThan(0.01);
+
+  it("12% a.a. é taxa efetiva: 10.000 vira 11.200 em 1 ano sem aportes", () => {
+    const [ano1] = projetarPatrimonio(10000, 12, 0, 1);
+    perto(ano1.patrimonio, 11200);
+    perto(ano1.juros, 1200);
+  });
+
+  it("taxa 0% com aporte mensal soma só os aportes", () => {
+    const [ano1] = projetarPatrimonio(10000, 0, 100, 1);
+    perto(ano1.patrimonio, 11200);
+    perto(ano1.totalAportado, 11200);
+    perto(ano1.juros, 0);
+  });
+
+  it("taxa 0% sem aportes não gera NaN e devolve um ponto por ano", () => {
+    const serie = projetarPatrimonio(10000, 0, 0, 30);
+    expect(serie).toHaveLength(30);
+    perto(serie[29].patrimonio, 10000);
+  });
+
+  it("aportes no fim do mês: patrimônio fica entre o total aportado e o aportado com 1 ano de juros", () => {
+    const [ano1] = projetarPatrimonio(0, 12, 1000, 1);
+    expect(ano1.patrimonio).toBeGreaterThan(12000);
+    expect(ano1.patrimonio).toBeLessThan(12000 * 1.12);
   });
 });

@@ -33,7 +33,7 @@ export default function Dashboard() {
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
           {confirmando && (
             <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-              Isso vai substituir todos os dados pelos do PDF. Confirma?
+              Isso vai substituir todos os seus dados pela carteira de exemplo. Confirma?
             </span>
           )}
           <button
@@ -41,7 +41,7 @@ export default function Dashboard() {
             onClick={handleRedefinir}
             onBlur={() => setTimeout(() => setConfirmando(false), 200)}
           >
-            {confirmando ? "⚠ Confirmar redefinição" : "↺ Redefinir dados (PDF)"}
+            {confirmando ? "⚠ Confirmar redefinição" : "↺ Carregar carteira de exemplo"}
           </button>
         </div>
       </div>

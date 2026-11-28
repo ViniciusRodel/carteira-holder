@@ -3,6 +3,7 @@ import { useCarteira } from "../lib/CarteiraContext";
 import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarQuantidade } from "../lib/formato";
 import { TIPO_PROVENTO } from "../lib/proventos";
 
@@ -64,7 +65,7 @@ export default function Proventos() {
   const canceladoRef = useRef(false);
 
   const { ordenacao: ordenacaoAtivos, alternarOrdem: alternarOrdemAtivos } = useOrdenacao(null, "desc");
-  const { ordenacao: ordenacaoEventos, alternarOrdem: alternarOrdemEventos } = useOrdenacao("dataPagamento", "desc");
+  const { ordenacao: ordenacaoEventos, alternarOrdem: alternarOrdemEventos, definirOrdem: definirOrdemEventos } = useOrdenacao("dataPagamento", "desc");
 
   const elegiveis = useMemo(
     () => ativos.filter((a) => REGEX_B3.test(a.codigo) && a.classe !== "Criptomoedas"),
@@ -244,7 +245,7 @@ export default function Proventos() {
           </div>
         ) : (
           <div className="tabela-wrap">
-            <table className="tabela">
+            <table className="tabela tabela--cards">
               <thead>
                 <tr>
                   {thAtivo("codigo", "Código")}
@@ -261,10 +262,11 @@ export default function Proventos() {
                   return (
                     <tr key={ativo.codigo} data-codigo={ativo.codigo}>
                       <td className="codigo-ativo">{ativo.codigo}</td>
-                      <td>
+                      <td className="cel-classe">
                         <ClassePill classe={ativo.classe} />
                       </td>
                       <td
+                        data-label="Proventos encontrados"
                         style={{ color: brutos === undefined && erroAtivo ? "var(--negative)" : "var(--text-secondary)" }}
                         title={erroAtivo || undefined}
                       >
@@ -274,8 +276,9 @@ export default function Proventos() {
                             ? `Erro: ${erroAtivo}`
                             : "— ainda não buscado"}
                       </td>
-                      <td className="alinhar-centro">
+                      <td className="alinhar-centro cel-acoes">
                         <button
+                          aria-label={`Buscar proventos de ${ativo.codigo}`}
                           className={`cotacoes-btn-atualizar ${estado === "ok" ? "cotacoes-btn-atualizar--ok" : estado === "erro" ? "cotacoes-btn-atualizar--erro" : ""}`}
                           title={erroAtivo ? `${ativo.codigo}: ${erroAtivo}` : `Buscar proventos de ${ativo.codigo}`}
                           onClick={() => buscarUm(ativo.codigo, ativo.classe)}
@@ -316,8 +319,18 @@ export default function Proventos() {
             <p>Use os botões "Buscar todos" ou o ↻ por ativo acima para consultar a brapi.dev.</p>
           </div>
         ) : (
+          <>
+          <OrdenarMobile
+            colunas={[
+              { campo: "dataPagamento", label: "Data de pagamento" },
+              { campo: "valorEstimado", label: "Valor estimado" },
+              { campo: "codigo", label: "Ativo" },
+            ]}
+            ordenacao={ordenacaoEventos}
+            onDefinir={definirOrdemEventos}
+          />
           <div className="tabela-wrap">
-            <table className="tabela">
+            <table className="tabela tabela--cards">
               <thead>
                 <tr>
                   {th("codigo", "Ativo")}
@@ -335,22 +348,22 @@ export default function Proventos() {
                 {filtrados.map((p, i) => (
                   <tr key={`${p.codigo}-${p.tipo}-${p.dataPagamento}-${i}`} data-codigo={p.codigo}>
                     <td className="codigo-ativo">{p.codigo}</td>
-                    <td>
+                    <td className="cel-classe">
                       <ClassePill classe={p.classe} />
                     </td>
-                    <td>
+                    <td data-label="Tipo">
                       <span className={`provento-tipo-badge provento-tipo-badge--${p.tipo}`}>
                         {LABEL_TIPO[p.tipo] ?? p.tipo}
                       </span>
                     </td>
-                    <td className="alinhar-direita">{formatarData(p.dataCom)}</td>
-                    <td className="alinhar-direita">{formatarData(p.dataPagamento)}</td>
-                    <td className="alinhar-direita num">{formatarMoeda(p.valorPorAtivo)}</td>
-                    <td className="alinhar-direita num">{formatarQuantidade(p.quantidade)}</td>
-                    <td className="alinhar-direita num">
+                    <td className="alinhar-direita col-sec">{formatarData(p.dataCom)}</td>
+                    <td className="alinhar-direita" data-label="Pagamento">{formatarData(p.dataPagamento)}</td>
+                    <td className="alinhar-direita num" data-label="Por ativo">{formatarMoeda(p.valorPorAtivo)}</td>
+                    <td className="alinhar-direita num col-sec">{formatarQuantidade(p.quantidade)}</td>
+                    <td className="alinhar-direita num" data-label="Valor estimado">
                       <strong>{formatarMoeda(p.valorEstimado)}</strong>
                     </td>
-                    <td className="alinhar-centro">
+                    <td className="alinhar-centro" data-label="Status">
                       <span className={`provento-status-badge provento-status-badge--${p.status}`}>
                         {p.status === "PAGO" ? "Pago" : "Previsto"}
                       </span>
@@ -373,6 +386,7 @@ export default function Proventos() {
               )}
             </table>
           </div>
+          </>
         )}
       </div>
     </div>
