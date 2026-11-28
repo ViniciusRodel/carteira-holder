@@ -136,7 +136,7 @@ export default function Rebalanceamento() {
       <header className="page-header">
         <h1 className="page-title">Rebalanceamento</h1>
         <p className="page-subtitle">
-          Informe o valor do aporte. A planilha sugere quanto comprar de cada ativo para se aproximar da meta.
+          Digite o valor do aporte e veja quanto comprar de cada ativo para chegar mais perto da meta
         </p>
       </header>
 

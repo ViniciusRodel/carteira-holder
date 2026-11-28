@@ -7,8 +7,8 @@ import { persistencia } from "../lib/storage";
 const ITENS = [
   { to: "/", label: "Dashboard", curto: "Início", icone: IconeDashboard },
   { to: "/cotacoes", label: "Cotações", curto: "Cotações", icone: IconeCotacoes },
-  { to: "/meta-classes", label: "Meta — Classes", icone: IconeMetaClasses },
-  { to: "/meta-ativos", label: "Meta — Ativos", icone: IconeMetaAtivos },
+  { to: "/meta-classes", label: "Metas por classe", icone: IconeMetaClasses },
+  { to: "/meta-ativos", label: "Metas por ativo", icone: IconeMetaAtivos },
   { to: "/posicao-atual", label: "Posição Atual", icone: IconePosicao },
   { to: "/rebalanceamento", label: "Rebalanceamento", curto: "Rebalancear", icone: IconeRebalanceamento },
   { to: "/proventos", label: "Proventos", icone: IconeProventos },

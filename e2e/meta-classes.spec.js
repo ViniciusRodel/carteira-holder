@@ -8,7 +8,7 @@ test.describe("Meta - Classes: validação da soma das metas em tempo real", () 
     await page.goto("/#/meta-classes");
 
     const badge = page.locator(".badge-status");
-    await expect(badge).toContainText("100.00%");
+    await expect(badge).toContainText("100,00%");
     await expect(badge).toContainText("OK");
     await expect(badge).toHaveClass(/badge-status--ok/);
 
@@ -18,8 +18,8 @@ test.describe("Meta - Classes: validação da soma das metas em tempo real", () 
     await slider.focus();
     await slider.press("Home"); // desce direto para o mínimo (0), independentemente do valor atual
 
-    await expect(linhaAcoes.locator(".slider-classe-valor")).toHaveText("0.00%");
-    await expect(badge).toContainText("70.00%");
+    await expect(linhaAcoes.locator(".slider-classe-valor")).toHaveText("0,00%");
+    await expect(badge).toContainText("70,00%");
     await expect(badge).toContainText("ajuste para 100%");
     await expect(badge).toHaveClass(/badge-status--alerta/);
   });

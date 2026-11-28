@@ -300,10 +300,9 @@ table.tabela .input-tabela {
   table.tabela--cards td[data-label]::before {
     content: attr(data-label);
     display: block;
+    font-family: var(--font-body);
     font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--text-tertiary);
     margin-bottom: 2px;
   }
@@ -350,7 +349,6 @@ table.tabela .input-tabela {
 
 /* ---------- Gráficos no celular: largura mínima legível, com rolagem lateral ---------- */
 @media (max-width: 600px) {
-  .grafico-pizza-wrap,
   .grafico-barras-wrap {
     padding: 16px;
   }

@@ -115,10 +115,8 @@ export default function Cotacoes() {
       <header className="page-header">
         <h1 className="page-title">Cotações</h1>
         <p className="page-subtitle">
-          Ações, FIIs, ETFs e criptomoedas atualizam automaticamente a cada 15 min via brapi.dev.
-          Renda fixa é sempre manual. <strong>A Cotação aqui é o preço usado em todos os cálculos</strong> —
-          Dashboard, Posição Atual e Rebalanceamento (diferente do "Preço teto" da aba Meta — Ativos, que é só
-          referência).
+          O preço que entra em todos os cálculos da carteira. Ações, FIIs, ETFs e cripto atualizam sozinhos
+          a cada 15 minutos pela brapi.dev; renda fixa é atualizada à mão.
         </p>
       </header>
 
@@ -153,7 +151,7 @@ export default function Cotacoes() {
             className="botao botao-primario"
             disabled={tokenInput.trim() === brapiToken && brapiToken !== ""}
           >
-            {tokenSalvo ? "✓ Salvo!" : "Salvar"}
+            {tokenSalvo ? "Salvo" : "Salvar"}
           </button>
         </div>
       </form>
@@ -177,7 +175,8 @@ export default function Cotacoes() {
               <SpinnerIcon /> Sincronizando em background…
             </span>
           ) : erro ? (
-            <span className="cotacoes-status-badge cotacoes-status-badge--erro">
+            // sem token é configuração pendente, não falha: aviso neutro; com token, erro de verdade
+            <span className={`cotacoes-status-badge ${brapiToken ? "cotacoes-status-badge--erro" : "cotacoes-status-badge--aviso"}`}>
               <AlertIcon /> {erro}
             </span>
           ) : atualizadoEm ? (

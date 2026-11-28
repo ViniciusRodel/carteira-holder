@@ -79,8 +79,8 @@ src/
     OrdenarMobile.jsx       # Seletor "Ordenar por" que só aparece ≤ 600px (o thead some quando a tabela vira cards)
     GraficoProjecao.jsx     # SVG — barras empilhadas aportado + juros, uma por ano (Projeção)
     CardClasse.jsx          # Card de resumo de cada classe (Dashboard)
-    GraficoPizza.jsx        # SVG puro (sem lib externa) — pizza atual vs meta
-    GraficoBarras.jsx       # SVG puro (sem lib externa) — barras atual vs meta
+    GraficoBarras.jsx       # SVG puro — gráfico principal do Dashboard: peso atual por classe + traço da meta
+    DistanciaMeta.jsx       # Lista "Onde falta mais": R$ que falta/sobra por classe; acento só na que mais precisa
     BarraProgresso.jsx      # Barra de progresso (atingimento da meta, usada em CardClasse)
     ClassePill.jsx          # Badge colorido por classe de ativo
     ThOrdenavel.jsx         # <th> clicável com seta de ordenação (props: campo, ordenacao, onOrdenar, tooltip)
@@ -120,8 +120,8 @@ src/
   styles/
     tokens.css              # Variáveis CSS (cores, espaçamento, tipografia) — tema escuro fixo
     layout.css               # Reset e layout base (app-shell, sidebar, content-area)
-    fonts.css                 # @font-face
-    graficos.css               # Estilos específicos de GraficoPizza/GraficoBarras
+    fonts.css                 # @font-face das fontes embutidas (src/assets/fonts, OFL 1.1)
+    graficos.css               # Gráfico principal, lista "Onde falta mais", legendas
     components.css              # Estilos de todos os componentes (tabela, modal, toast, badge, etc.)
     responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); importado por último
 
@@ -303,7 +303,7 @@ const th = (campo, label, className = "", tooltip) => (
 
 **Formatação de números**
 - Moeda: `formatarMoeda(valor)` → "R$ 1.234,56"
-- Percentual: `formatarPercentual(valor)` — valor em decimal (0.3 → "30.00%")
+- Percentual: `formatarPercentual(valor)` — valor em decimal, vírgula pt-BR (0.3 → "30,00%")
 - Quantidade de ativos: `formatarQuantidade(valor)` — decimais adaptativos por magnitude
 - Número genérico: `formatarNumero(valor, casasDecimais)`
 
@@ -473,3 +473,7 @@ em `e2e/` na raiz.
   barra inferior + "Mais" no celular, tabelas em cards ≤ 600px, cabeçalho fixo nas tabelas, Rebalanceamento
   cabendo em 1280px (janela Tauri padrão). Mantido de propósito: sem token brapi, o lote de cotações
   (B3 e cripto) continua bloqueado, como já testado em `CarteiraContext.test.jsx`
+- Polimento visual (frontend-design + unslop): fontes Fraunces/Inter/JetBrains Mono embutidas (antes caíam
+  em Georgia/Segoe), porcentagens com vírgula, rótulos em sentence case (sem CAIXA ALTA), pesos até 600,
+  sem gradiente/halo/sombra escura, "positivo" (#4cc38a) distinto do acento, títulos "Metas por classe/ativo",
+  Dashboard com gráfico principal (traço da meta = assinatura visual) + "Onde falta mais"; pizzas removidas
