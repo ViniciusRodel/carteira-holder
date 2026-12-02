@@ -72,6 +72,10 @@ src/
     Historico.jsx           # Registro de todas as operações realizadas
     Historico.test.jsx      # Confirmação dupla do botão "Limpar histórico"
     Projecao.jsx            # Simulador de juros compostos (valor inicial, % a.a. efetiva, aporte mensal); estado local
+    Relatorio.jsx           # Relatório da Carteira: resumo em frases, alocação, concentração (HHI), preço-teto, câmbio,
+                            #   proventos, próximo aporte, anexos (posição/histórico), metodologia e limitações.
+                            #   PDF = window.print() ("Salvar como PDF"); CSV ; com vírgula decimal e BOM
+    Relatorio.test.jsx
 
   components/
     Sidebar.jsx             # Sidebar (desktop) + barra superior e barra inferior com menu "Mais" (≤ 900px).
@@ -117,6 +121,9 @@ src/
     useOrdenacao.test.js
     useLarguraElemento.js   # Hook: largura real do contêiner (ResizeObserver) — gráficos SVG se desenham 1:1 no celular, sem rolagem lateral
     useToast.js             # Hook de toast local por tela (usado em Rebalanceamento.jsx e Cotacoes.jsx)
+    relatorio.js            # Puro: montarRelatorio (desvios, HHI, nº efetivo, margem até o teto, exposição USD,
+                            #   yield sobre valor atual, frases do resumo), fonteCotacao, csvPosicao, csvHistorico
+    relatorio.test.js
 
   styles/
     tokens.css              # Variáveis CSS (cores, espaçamento, tipografia) — tema escuro fixo
@@ -124,7 +131,9 @@ src/
     fonts.css                 # @font-face das fontes embutidas (src/assets/fonts, OFL 1.1)
     graficos.css               # Gráfico principal, lista "Onde falta mais", legendas
     components.css              # Estilos de todos os componentes (tabela, modal, toast, badge, etc.)
-    responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); importado por último
+    responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); só `screen`
+    relatorio.css               # Tela /relatorio + @media print de qualquer tela (papel branco, sem navegação,
+                                #   tabelas inteiras, @page A4 com nº de página); importado por último
 
   test/
     supabaseFalso.js        # Cliente Supabase em memória (tabela, Realtime, auth) para os testes
@@ -356,7 +365,7 @@ O modal manual de compra/venda **não** congela o plano (é operação avulsa).
 
 ## Testes
 
-220 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
+241 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
 sempre ao lado do arquivo testado (`Foo.jsx` → `Foo.test.jsx`), exceto os E2E, que ficam
 em `e2e/` na raiz.
 
@@ -429,7 +438,8 @@ em `e2e/` na raiz.
 
 - [ ] Tooltips nos ícones da sidebar (hover no mobile)
 - [ ] Alertas de desvio de meta (ex: quando classe está > 5% fora do alvo)
-- [ ] Exportar carteira como CSV
+- [x] Exportar carteira como CSV (tela Relatório)
+- [ ] Relatório fase 2 (muda o schema): preço médio, data/fonte da cotação por ativo, CDI/IPCA/câmbio, setor — ver `.claude/commands/relatorio-carteira.md`
 - [ ] Modo claro (toggle)
 - [ ] Onboarding para novo usuário
 - [ ] Múltiplas carteiras

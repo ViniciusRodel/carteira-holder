@@ -2,6 +2,7 @@
  * Breakpoints (CSS não aceita variável em @media, então ficam fixos aqui):
  *   ≤ 900px  navegação mobile (barra superior + barra inferior). Abaixo dos 960px da janela Tauri.
  *   ≤ 600px  celular: tabelas viram cards, campos e botões maiores.
+ *   Todos os blocos são "screen": na impressão a página é montada só por relatorio.css (@media print).
  */
 
 :root {
@@ -26,7 +27,7 @@ table.tabela .input-tabela {
 
 /* Tabela rola dentro do painel com altura limitada: assim o cabeçalho (sticky top),
    a coluna Código (sticky left) e OP (sticky right) continuam visíveis ao rolar. */
-@media (min-width: 601px) {
+@media screen and (min-width: 601px) {
   .tabela-wrap {
     overflow: auto;
     max-height: calc(100vh - 140px);
@@ -38,7 +39,7 @@ table.tabela .input-tabela {
 }
 
 /* Desktop médio (inclui a janela Tauri padrão de 1280px): sugestão de compra visível sem rolar */
-@media (min-width: 601px) and (max-width: 1440px) {
+@media screen and (min-width: 601px) and (max-width: 1440px) {
   .tabela--rebal .col-media { display: none; }
 }
 
@@ -59,7 +60,7 @@ table.tabela .input-tabela {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .app-shell {
     flex-direction: column;
   }
@@ -206,7 +207,7 @@ table.tabela .input-tabela {
 }
 
 /* ---------- Celular ---------- */
-@media (max-width: 600px) {
+@media screen and (max-width: 600px) {
   .page-title { font-size: 24px; }
   .kpi-bloco-valor { font-size: 26px; }
 
@@ -348,7 +349,7 @@ table.tabela .input-tabela {
 }
 
 /* ---------- Gráficos no celular: o SVG se desenha na largura real (useLarguraElemento), sem rolagem lateral ---------- */
-@media (max-width: 600px) {
+@media screen and (max-width: 600px) {
   .grafico-barras-wrap {
     padding: 16px;
   }

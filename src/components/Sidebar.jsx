@@ -14,6 +14,7 @@ const ITENS = [
   { to: "/proventos", label: "Proventos", icone: IconeProventos },
   { to: "/historico", label: "Histórico", icone: IconeHistorico },
   { to: "/projecao", label: "Projeção", curto: "Projeção", icone: IconeProjecao },
+  { to: "/relatorio", label: "Relatório", icone: IconeRelatorio },
 ];
 const PRINCIPAIS = ITENS.filter((i) => i.curto);
 const SECUNDARIOS = ITENS.filter((i) => !i.curto);
@@ -236,6 +237,14 @@ function IconeProjecao() {
       <rect x="3.5" y="11" width="2.6" height="4.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
       <rect x="7.7" y="8" width="2.6" height="7.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
       <rect x="11.9" y="4" width="2.6" height="11.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+function IconeRelatorio() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M4 2h7l3 3v11H4V2z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M7 9.5h4M7 12.5h4M7 6.5h2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
     </svg>
   );
 }

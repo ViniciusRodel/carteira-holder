@@ -5,6 +5,7 @@ import {
   formatarPercentualComSinal,
   formatarQuantidade,
   formatarNumero,
+  formatarPontos,
 } from "./formato";
 
 // Intl.NumberFormat("pt-BR") usa espaço não-quebrável ( ) entre "R$" e o valor,
@@ -92,5 +93,14 @@ describe("formatarNumero", () => {
   it('retorna "—" para valores ausentes ou inválidos', () => {
     expect(formatarNumero(null)).toBe("—");
     expect(formatarNumero(NaN, 2)).toBe("—");
+  });
+});
+
+describe("formatarPontos", () => {
+  it("mostra a diferença em pontos percentuais com sinal e vírgula", () => {
+    expect(formatarPontos(0.0123)).toBe("+1,23 p.p.");
+    expect(formatarPontos(-0.05, 1)).toBe("-5,0 p.p.");
+    expect(formatarPontos(0)).toBe("0,00 p.p.");
+    expect(formatarPontos(null)).toBe("—");
   });
 });

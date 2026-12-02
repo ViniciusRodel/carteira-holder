@@ -21,7 +21,7 @@ import {
 const CarteiraContext = createContext(null);
 
 // Identifica tickers negociados na B3: 3-5 letras maiúsculas + 1-2 dígitos (ex: TAEE11, SOJA3, IVVB11)
-const REGEX_B3 = /^[A-Z]{3,5}\d{1,2}$/;
+export const REGEX_B3 = /^[A-Z]{3,5}\d{1,2}$/;
 
 // Mapeamento código → ID CoinGecko (API gratuita, sem auth)
 const COINGECKO_IDS = {
