@@ -2,12 +2,12 @@
 -- Rodar uma vez no SQL Editor do projeto Supabase.
 --
 -- Cada usuário tem um "documento" por pedaço da carteira (ativos, metasClasse,
--- aporte, excluidos, historico), com o valor em JSON. RLS garante que cada
+-- aporte, excluidos, historico, parametros, snapshots), com o valor em JSON. RLS garante que cada
 -- usuário só enxerga e altera as próprias linhas.
 
 create table if not exists public.carteira_docs (
   user_id       uuid        not null default auth.uid() references auth.users (id) on delete cascade,
-  doc_id        text        not null check (doc_id in ('ativos', 'metasClasse', 'aporte', 'excluidos', 'historico')),
+  doc_id        text        not null check (doc_id in ('ativos', 'metasClasse', 'aporte', 'excluidos', 'historico', 'parametros', 'snapshots')),
   valor         jsonb       not null,
   atualizado_em timestamptz not null default now(),
   primary key (user_id, doc_id)

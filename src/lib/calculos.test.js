@@ -18,6 +18,7 @@ import {
   casasQuantidade,
   projetarPatrimonio,
   precoMedioAposCompra,
+  classesAbaixoDaBanda,
   resultadoAtivo,
 } from "./calculos";
 
@@ -374,5 +375,49 @@ describe("precoMedioAposCompra / resultadoAtivo", () => {
     expect(r.resultadoPct).toBeCloseTo(0.2, 10);
     expect(resultadoAtivo({ cotacao: 30, quantidade: 10 })).toBeNull();
     expect(resultadoAtivo({ cotacao: 30, quantidade: 0, precoMedio: 25 })).toBeNull();
+  });
+});
+
+describe("calcularRebalanceamento — banda de tolerância e limite por ativo", () => {
+  const metas = { "Ações": 50, "FIIs": 50 };
+  // Total 1000: Ações 70% (acima), FII1 20% e FII2 10% (FIIs 30%, 20 p.p. abaixo da meta)
+  const ativos = [
+    { codigo: "A1", classe: "Ações", nota: 1, cotacao: 1, quantidade: 700 },
+    { codigo: "F1", classe: "FIIs", nota: 1, cotacao: 1, quantidade: 200 },
+    { codigo: "F2", classe: "FIIs", nota: 1, cotacao: 1, quantidade: 100 },
+  ];
+  const linha = (linhas, codigo) => linhas.find((l) => l.codigo === codigo);
+
+  it("sem parâmetros, nada muda", () => {
+    const padrao = calcularRebalanceamento(ativos, metas, 100);
+    const explicito = calcularRebalanceamento(ativos, metas, 100, new Set(), { usarBanda: false, limiteAtivoPct: 0 });
+    expect(explicito.map((l) => l.valorAportar)).toEqual(padrao.map((l) => l.valorAportar));
+  });
+
+  it("identifica classes abaixo da meta por mais que a banda", () => {
+    expect(classesAbaixoDaBanda(ativos, metas, 5)).toEqual(["FIIs"]);
+    expect(classesAbaixoDaBanda(ativos, metas, 25)).toEqual([]);
+  });
+
+  it("com banda, só classes fora dela recebem; sem nenhuma fora, volta ao normal", () => {
+    const comBanda = calcularRebalanceamento(ativos, metas, 100, new Set(), { usarBanda: true, bandaPp: 5 });
+    expect(linha(comBanda, "A1").valorAportar).toBe(0);
+    expect(linha(comBanda, "F1").valorAportar + linha(comBanda, "F2").valorAportar).toBeCloseTo(100, 10);
+    const bandaLarga = calcularRebalanceamento(ativos, metas, 100, new Set(), { usarBanda: true, bandaPp: 25 });
+    const normal = calcularRebalanceamento(ativos, metas, 100);
+    expect(bandaLarga.map((l) => l.valorAportar)).toEqual(normal.map((l) => l.valorAportar));
+  });
+
+  it("limite por ativo corta a sugestão e nunca passa do aporte", () => {
+    // limite 21% de (1000 + 100) = 231 → déficit de F1 cai de 50 para 31; F2 de 150 para 131
+    const r = calcularRebalanceamento(ativos, metas, 100, new Set(), { limiteAtivoPct: 21 });
+    expect(linha(r, "F1").deficit).toBeCloseTo(31, 10);
+    expect(linha(r, "F1").valorAportar).toBeCloseTo((100 * 31) / 162, 10);
+    // aporte maior que a soma dos déficits: cada um para na folga do limite
+    const grande = calcularRebalanceamento(ativos, metas, 1000, new Set(), { limiteAtivoPct: 21 });
+    expect(linha(grande, "F1").valorAportar).toBeCloseTo(0.21 * 2000 - 200, 10);
+    expect(r.reduce((acc, l) => acc + l.valorAportar, 0)).toBeLessThanOrEqual(100 + 1e-9);
+    expect(linha(r, "A1").acimaDoLimite).toBe(true);
+    expect(linha(r, "F2").acimaDoLimite).toBe(false);
   });
 });

@@ -120,8 +120,25 @@ export function casasQuantidade(classe) {
  * @param {Set<string>} codigosExcluidos - códigos de ativos a EXCLUIR do cálculo
  * @returns {Array} linhas com todos os campos calculados, prontos para a tela de Rebalanceamento
  */
-export function calcularRebalanceamento(ativos, metasClasse, valorAporte, codigosExcluidos = new Set()) {
+/** Regras opcionais do rebalanceamento: desligadas por padrão, para não mudar o comportamento sem aviso. */
+export const PARAMETROS_PADRAO = { usarBanda: false, bandaPp: 5, limiteAtivoPct: 0 };
+
+/**
+ * Classes que precisam de aporte com prioridade: abaixo da meta por mais que a banda (em p.p.).
+ * Vazio = nenhuma fora da banda, e o aporte segue a regra normal (proporcional ao déficit).
+ */
+export function classesAbaixoDaBanda(ativos, metasClasse, bandaPp) {
+  return resumoPorClasse(ativos, metasClasse)
+    .filter((c) => c.pctMeta - c.pctAtual > bandaPp / 100)
+    .map((c) => c.classe);
+}
+
+export function calcularRebalanceamento(ativos, metasClasse, valorAporte, codigosExcluidos = new Set(), parametros = PARAMETROS_PADRAO) {
   const total = valorTotalInvestido(ativos);
+  const { usarBanda, bandaPp, limiteAtivoPct } = { ...PARAMETROS_PADRAO, ...parametros };
+  const prioridade = usarBanda ? new Set(classesAbaixoDaBanda(ativos, metasClasse, bandaPp)) : new Set();
+  // Limite por ativo sobre a carteira depois do aporte: o que passaria dele não é sugerido
+  const tetoValor = limiteAtivoPct > 0 ? (limiteAtivoPct / 100) * (total + valorAporte) : Infinity;
 
   const linhas = ativos.map((ativo) => {
     const incluido = !codigosExcluidos.has(ativo.codigo);
@@ -129,7 +146,9 @@ export function calcularRebalanceamento(ativos, metasClasse, valorAporte, codigo
     const pctAtual = total > 0 ? valorInv / total : 0;
     const pctMeta = percentualMetaAtivoNaCarteira(ativos, ativo, metasClasse);
     const pctDiferenca = pctAtual - pctMeta;
-    const deficit = incluido ? deficitAtivo(ativos, ativo, metasClasse) : 0;
+    const foraDaPrioridade = prioridade.size > 0 && !prioridade.has(ativo.classe);
+    const folgaLimite = Math.max(0, tetoValor - valorInv);
+    const deficit = incluido && !foraDaPrioridade ? Math.min(deficitAtivo(ativos, ativo, metasClasse), folgaLimite) : 0;
 
     return {
       ...ativo,
@@ -139,14 +158,16 @@ export function calcularRebalanceamento(ativos, metasClasse, valorAporte, codigo
       pctDiferenca,
       incluido,
       deficit,
+      folgaLimite,
+      acimaDoLimite: limiteAtivoPct > 0 && total > 0 && valorInv / total > limiteAtivoPct / 100,
     };
   });
 
   const somaDeficits = linhas.reduce((acc, l) => acc + l.deficit, 0);
 
   return linhas.map((linha) => {
-    const valorAportar =
-      somaDeficits > 0 ? (valorAporte * linha.deficit) / somaDeficits : 0;
+    const proporcional = somaDeficits > 0 ? (valorAporte * linha.deficit) / somaDeficits : 0;
+    const valorAportar = Math.min(proporcional, linha.folgaLimite);
     const casas = casasQuantidade(linha.classe);
     const qtdComprar =
       linha.cotacao > 0 ? Math.floor((valorAportar / linha.cotacao) * 10 ** casas) / 10 ** casas : 0;

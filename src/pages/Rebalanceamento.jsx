@@ -18,7 +18,7 @@ const COLUNAS_MOBILE = [
 ];
 
 export default function Rebalanceamento() {
-  const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, total, atualizarAtivo, adicionarHistorico } = useCarteira();
+  const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, total, atualizarAtivo, adicionarHistorico, parametros, atualizarParametros } = useCarteira();
   const [classeFiltro, setClasseFiltro] = useState("Todos");
   const [modal, setModal] = useState(MODAL_VAZIO);
   const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao("valorAportar", "desc");
@@ -171,6 +171,43 @@ export default function Rebalanceamento() {
             <span className="rebal-aporte-aviso">Sugestões desatualizadas — clique em Recalcular</span>
           )}
         </div>
+        <fieldset className="rebal-regras">
+          <legend className="kpi-bloco-label">Regras opcionais</legend>
+          <label className="rebal-regra">
+            <input
+              type="checkbox"
+              checked={parametros.usarBanda}
+              onChange={(e) => atualizarParametros({ usarBanda: e.target.checked })}
+            />
+            Priorizar classes abaixo da meta por mais de
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              inputMode="decimal"
+              className="input-base num rebal-regra-num"
+              aria-label="Banda de tolerância em pontos percentuais"
+              value={parametros.bandaPp}
+              onChange={(e) => atualizarParametros({ bandaPp: Math.max(0, parseFloat(e.target.value) || 0) })}
+            />
+            p.p.
+          </label>
+          <label className="rebal-regra">
+            Limite por ativo
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              inputMode="decimal"
+              className="input-base num rebal-regra-num"
+              aria-label="Limite de peso por ativo em % da carteira (0 desliga)"
+              value={parametros.limiteAtivoPct}
+              onChange={(e) => atualizarParametros({ limiteAtivoPct: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)) })}
+            />
+            % da carteira (0 = sem limite)
+          </label>
+        </fieldset>
         <div className="rebal-resumo">
           <div>
             <span className="kpi-bloco-label">Total investido</span>

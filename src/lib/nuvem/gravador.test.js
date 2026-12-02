@@ -97,3 +97,20 @@ describe("criarGravador", () => {
     expect(temPendente("aporte")).toBe(true);
   });
 });
+
+describe("criarGravador — erro permanente", () => {
+  it("não tenta de novo, avisa e não trava o descarregar (logout)", async () => {
+    let tentativas = 0;
+    const status = [];
+    const escrever = async () => {
+      tentativas++;
+      throw Object.assign(new Error("o banco ainda não aceita"), { permanente: true });
+    };
+    const { gravar, descarregar } = criarGravador(escrever, { esperaMs: 0, esperaRetentativaMs: 5, aoMudarStatus: (s) => status.push(s) });
+    gravar("snapshots", []);
+    await esperar(30);
+    expect(tentativas).toBe(1);
+    expect(status.at(-1).erro).toMatch(/o banco ainda não aceita/);
+    expect(await descarregar()).toBe(true);
+  });
+});

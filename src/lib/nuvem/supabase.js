@@ -9,7 +9,9 @@
  */
 
 export const TABELA = "carteira_docs";
-export const DOCS_NUVEM = ["ativos", "metasClasse", "aporte", "excluidos", "historico"];
+export const DOCS_NUVEM = ["ativos", "metasClasse", "aporte", "excluidos", "historico", "parametros", "snapshots"];
+// Postgres 23514 = violação de CHECK: o banco ainda não recebeu supabase/migracoes/2026-12-02-novos-docs.sql
+const VIOLACAO_CHECK = "23514";
 
 /** Lê todos os documentos do usuário logado: `{ [docId]: valor }`. */
 export async function carregarDocs(cliente) {
@@ -37,6 +39,12 @@ export function criarEscritor(cliente, userId) {
     const { error } = await cliente
       .from(TABELA)
       .upsert({ user_id: userId, doc_id: docId, valor, atualizado_em: new Date().toISOString() });
+    if (error?.code === VIOLACAO_CHECK) {
+      // Tentar de novo não adianta e travaria o logout: avisa uma vez e segue só na memória deste aparelho
+      throw Object.assign(new Error(`o banco ainda não aceita "${docId}" — rode supabase/migracoes/2026-12-02-novos-docs.sql`), {
+        permanente: true,
+      });
+    }
     if (error) throw error;
   };
 }

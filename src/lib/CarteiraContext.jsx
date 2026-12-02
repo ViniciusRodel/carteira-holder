@@ -7,6 +7,7 @@ import {
   valorTotalInvestido,
   resumoPorClasse,
   calcularRebalanceamento,
+  PARAMETROS_PADRAO,
   tabelaMetaAtivos,
   tabelaPosicaoAtual,
   metasClasseValidas,
@@ -59,6 +60,8 @@ export function CarteiraProvider({ children }) {
   });
   const [cacheProventos, setCacheProventos] = useState(() => storage.carregarProventos());
   const [indices, setIndices] = useState(() => storage.carregarIndices());
+  const [parametros, setParametros] = useState(() => ({ ...PARAMETROS_PADRAO, ...storage.carregarParametros(PARAMETROS_PADRAO) }));
+  const [snapshots, setSnapshots] = useState(() => storage.carregarSnapshots());
   const [statusProventos, setStatusProventos] = useState({
     atualizadoEm: null,
     atualizando: false,
@@ -75,6 +78,8 @@ export function CarteiraProvider({ children }) {
         else if (docId === "aporte") setAporte(storage.carregarAporte(1000));
         else if (docId === "excluidos") setExcluidos(new Set(storage.carregarExcluidos([])));
         else if (docId === "historico") setHistorico(storage.carregarHistorico());
+        else if (docId === "parametros") setParametros({ ...PARAMETROS_PADRAO, ...storage.carregarParametros(PARAMETROS_PADRAO) });
+        else if (docId === "snapshots") setSnapshots(storage.carregarSnapshots());
       }),
     []
   );
@@ -87,6 +92,8 @@ export function CarteiraProvider({ children }) {
   useEffect(() => storage.salvarHistorico(historico), [historico]);
   useEffect(() => storage.salvarProventos(cacheProventos), [cacheProventos]);
   useEffect(() => storage.salvarIndices(indices), [indices]);
+  useEffect(() => storage.salvarParametros(parametros), [parametros]);
+  useEffect(() => storage.salvarSnapshots(snapshots), [snapshots]);
 
   const brapiTokenRef = useRef(brapiToken);
   useEffect(() => { brapiTokenRef.current = brapiToken; }, [brapiToken]);
@@ -188,6 +195,8 @@ export function CarteiraProvider({ children }) {
       return { ok: false, atualizados: 0, erro: e.message || "Sem conexão" };
     }
   }, []);
+
+  const atualizarParametros = useCallback((patch) => setParametros((prev) => ({ ...prev, ...patch })), []);
 
   const atualizarAtivo = useCallback((codigo, patch) => {
     setAtivos((prev) => prev.map((a) => (a.codigo === codigo ? { ...a, ...patch } : a)));
@@ -408,8 +417,8 @@ export function CarteiraProvider({ children }) {
   const metaAtivos = useMemo(() => tabelaMetaAtivos(ativos, metasClasse), [ativos, metasClasse]);
   const posicaoAtual = useMemo(() => tabelaPosicaoAtual(ativos), [ativos]);
   const rebalanceamento = useMemo(
-    () => calcularRebalanceamento(ativos, metasClasse, aporte, excluidos),
-    [ativos, metasClasse, aporte, excluidos]
+    () => calcularRebalanceamento(ativos, metasClasse, aporte, excluidos, parametros),
+    [ativos, metasClasse, aporte, excluidos, parametros]
   );
   const metasValidas = useMemo(() => metasClasseValidas(metasClasse), [metasClasse]);
 
@@ -452,6 +461,9 @@ export function CarteiraProvider({ children }) {
     cacheProventos,
     indices,
     atualizarRendaFixa,
+    parametros,
+    atualizarParametros,
+    snapshots,
     setAporte,
     setBrapiToken,
     atualizarCotacaoUnica,

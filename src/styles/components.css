@@ -555,6 +555,28 @@ td.negativo { color: var(--negative); }
   gap: 32px;
 }
 
+.rebal-regras {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.rebal-regra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.rebal-regra-num {
+  width: 72px;
+  padding: 6px 8px;
+}
+
 .rebal-resumo-valor {
   font-size: 19px;
   font-weight: 600;
@@ -1230,4 +1252,14 @@ input[type="number"] {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Alerta de desvio no Dashboard (banda de tolerância definida no Rebalanceamento) */
+.dashboard-alerta {
+  margin: -8px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 13px;
 }

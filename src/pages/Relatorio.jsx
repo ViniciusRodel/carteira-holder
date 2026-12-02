@@ -30,12 +30,12 @@ function baixarCsv(nome, conteudo) {
 }
 
 export default function Relatorio() {
-  const { ativos, metasClasse, aporte, excluidos, proventos, historico, resumoClasses, total } = useCarteira();
+  const { ativos, metasClasse, aporte, excluidos, proventos, historico, resumoClasses, total, parametros } = useCarteira();
   const [geradoEm, setGeradoEm] = useState(() => new Date());
 
   const r = useMemo(
-    () => montarRelatorio({ ativos, metasClasse, aporte, excluidos, proventos, historico }),
-    [ativos, metasClasse, aporte, excluidos, proventos, historico]
+    () => montarRelatorio({ ativos, metasClasse, aporte, excluidos, proventos, historico, parametros }),
+    [ativos, metasClasse, aporte, excluidos, proventos, historico, parametros]
   );
 
   function imprimir() {
@@ -451,6 +451,8 @@ function ProximoAporte({ aporte }) {
           <p className="relatorio-nota">
             Sugestão do rebalanceamento para um aporte de <strong className="num">{formatarMoeda(aporte.valor)}</strong>,
             dividido na proporção do déficit de cada ativo.
+            {aporte.regras.usarBanda && ` Prioridade para classes abaixo da meta por mais de ${formatarNumero(aporte.regras.bandaPp, 1)} p.p.`}
+            {aporte.regras.limiteAtivoPct > 0 && ` Nenhum ativo passa de ${formatarNumero(aporte.regras.limiteAtivoPct, 0)}% da carteira.`}
             {aporte.excluidos.length > 0 && ` Excluídos do cálculo: ${aporte.excluidos.join(", ")}.`}
           </p>
           <div className="tabela-wrap">
@@ -607,6 +609,8 @@ const FORMULAS = [
   ["Renda fixa na curva", "CDI: aplicado × Π(1 + CDI dia × % do CDI); pré: aplicado × (1 + taxa)^(dias úteis/252); IPCA+: aplicado × Π(1 + IPCA mês) × (1 + taxa)^(du/252)"],
   ["FGC", "soma por emissor de CDB/RDB/LCI/LCA/LC (ou marcados); excedente = valor − R$ 250 mil"],
   ["Sugestão de aporte", "aporte × déficit do ativo ÷ soma dos déficits; quantidade arredondada para baixo (inteira, ou 8 casas em cripto)"],
+  ["Banda de tolerância", "se ligada e houver classe abaixo da meta por mais que a banda, só essas classes recebem aporte"],
+  ["Limite por ativo", "déficit e aporte do ativo cortados em limite × (total + aporte) − valor atual"],
 ];
 
 const LIMITACOES = [

@@ -7,6 +7,7 @@
 
 import {
   calcularRebalanceamento,
+  PARAMETROS_PADRAO,
   metasClasseValidas,
   percentualAtivoNaClasse,
   resultadoAtivo,
@@ -14,7 +15,7 @@ import {
   somaMetasClasse,
 } from "./calculos";
 import { REGEX_B3 } from "./CarteiraContext";
-import { formatarMoeda, formatarPercentual, formatarPontos } from "./formato";
+import { formatarMoeda, formatarNumero, formatarPercentual, formatarPontos } from "./formato";
 
 /** Classes cujo preço acompanha o dólar (exposição cambial aproximada, feita por classe). */
 export const CLASSES_DOLARIZADAS = ["ETFs USA", "Criptomoedas"];
@@ -63,8 +64,9 @@ function somaProventos(proventos, filtro) {
  * Monta todos os números do relatório a partir do estado da carteira.
  * `proventos` é a lista já cruzada com a quantidade atual (CarteiraContext.proventos).
  */
-export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = new Set(), proventos = [], historico = [] }) {
-  const linhas = calcularRebalanceamento(ativos, metasClasse, aporte, excluidos).map((l) => ({
+export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = new Set(), proventos = [], historico = [], parametros = PARAMETROS_PADRAO }) {
+  const regras = { ...PARAMETROS_PADRAO, ...parametros };
+  const linhas = calcularRebalanceamento(ativos, metasClasse, aporte, excluidos, regras).map((l) => ({
     ...l,
     pctClasse: percentualAtivoNaClasse(ativos, l),
     margemTeto: margemTeto(l),
@@ -130,12 +132,17 @@ export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = n
       yieldRecebido: total > 0 ? recebidos / total : null,
     },
     rentabilidade: rentabilidade(comCusto, comPosicao.length, classes, proventos),
+    parametros: regras,
+    // Alertas de desvio: classes fora da banda (nos dois sentidos) e ativos acima do limite, mesmo com as regras desligadas
+    foraDaBanda: classes.filter((c) => Math.abs(c.desvioPct) > regras.bandaPp / 100),
+    acimaDoLimite: linhas.filter((l) => l.acimaDoLimite),
     aporte: {
       valor: aporte,
       compras,
       totalCompras,
       sobra: aporte - totalCompras,
       excluidos: [...excluidos].sort(),
+      regras,
     },
     historico,
   };
@@ -191,6 +198,16 @@ export function frasesResumo(r) {
       ? `${r.acimaDoTeto.length} ${r.acimaDoTeto.length === 1 ? "ativo está" : "ativos estão"} acima do preço-teto, somando ${formatarPercentual(r.pesoAcimaDoTeto, 1)} da carteira.`
       : "Nenhum ativo está acima do preço-teto."
   );
+  if (r.foraDaBanda?.length > 0) {
+    frases.push(
+      `Fora da banda de ±${formatarNumero(r.parametros.bandaPp, 1)} p.p.: ${r.foraDaBanda.map((c) => `${c.classe} (${formatarPontos(c.desvioPct, 1)})`).join(", ")}.`
+    );
+  }
+  if (r.acimaDoLimite?.length > 0) {
+    frases.push(
+      `${r.acimaDoLimite.map((l) => l.codigo).join(", ")} ${r.acimaDoLimite.length === 1 ? "passa" : "passam"} do limite de ${formatarNumero(r.parametros.limiteAtivoPct, 0)}% por ativo.`
+    );
+  }
   const rent = r.rentabilidade;
   if (rent && rent.nComPrecoMedio > 0) {
     frases.push(

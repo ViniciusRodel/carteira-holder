@@ -15,6 +15,8 @@ const KEYS = {
   BRAPI_TOKEN: "carteira:brapiToken",
   HISTORICO: "carteira:historico",
   PROVENTOS: "carteira:proventos",
+  PARAMETROS: "carteira:parametros",
+  SNAPSHOTS: "carteira:snapshots",
   INDICES: "carteira:indices", // CDI/IPCA do Banco Central: cache por aparelho, não vai para a nuvem
 };
 
@@ -32,6 +34,8 @@ const DOC_POR_CHAVE = {
   [KEYS.APORTE]: "aporte",
   [KEYS.EXCLUIDOS]: "excluidos",
   [KEYS.HISTORICO]: "historico",
+  [KEYS.PARAMETROS]: "parametros",
+  [KEYS.SNAPSHOTS]: "snapshots",
 };
 
 let nuvem = null; // { memoria: Map<docId, json>, marcas: Map<docId, n>, gravar, temPendente, descarregar }
@@ -124,7 +128,7 @@ export const persistencia = {
     ouvintesStatus.add(fn);
     return () => ouvintesStatus.delete(fn);
   },
-  /** fn(docId) quando um doc muda remotamente: "ativos" | "metasClasse" | "aporte" | "excluidos" | "historico" */
+  /** fn(docId) quando um doc muda remotamente: "ativos" | "metasClasse" | "aporte" | "excluidos" | "historico" | "parametros" | "snapshots" */
   assinarRemoto(fn) {
     ouvintesRemotos.add(fn);
     return () => ouvintesRemotos.delete(fn);
@@ -209,6 +213,18 @@ export const storage = {
   },
   salvarProventos(cache) {
     safeSet(KEYS.PROVENTOS, cache);
+  },
+  carregarParametros(fallback) {
+    return safeGet(KEYS.PARAMETROS, fallback);
+  },
+  salvarParametros(parametros) {
+    safeSet(KEYS.PARAMETROS, parametros);
+  },
+  carregarSnapshots() {
+    return safeGet(KEYS.SNAPSHOTS, []);
+  },
+  salvarSnapshots(snapshots) {
+    safeSet(KEYS.SNAPSHOTS, snapshots);
   },
   carregarIndices() {
     return safeGet(KEYS.INDICES, { buscadoEm: null, cdi: [], ipca: [] });

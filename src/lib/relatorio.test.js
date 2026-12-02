@@ -182,3 +182,13 @@ describe("rentabilidade sobre o preço médio", () => {
     expect(semPm.rentabilidade.resultadoPct).toBeNull();
   });
 });
+
+describe("alertas de desvio", () => {
+  it("lista classes fora da banda e ativos acima do limite, mesmo com as regras desligadas", () => {
+    const r = montarRelatorio({ ativos: ATIVOS, metasClasse: METAS, parametros: { bandaPp: 5, limiteAtivoPct: 50 } });
+    expect(r.foraDaBanda.map((c) => c.classe)).toEqual(["Ações", "FIIs"]); // +10 e −10 p.p.
+    expect(r.acimaDoLimite.map((l) => l.codigo)).toEqual(["ITUB3"]); // 60% > 50%
+    expect(r.frases.join(" ")).toMatch(/Fora da banda de ±5,0 p\.p\.: Ações \(\+10,0 p\.p\.\), FIIs \(-10,0 p\.p\.\)/);
+    expect(r.frases.join(" ")).toMatch(/ITUB3 passa do limite de 50% por ativo/);
+  });
+});
