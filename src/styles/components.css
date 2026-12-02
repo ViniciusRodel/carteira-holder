@@ -27,16 +27,16 @@
 /* ---------- Cards de classe (Dashboard) ---------- */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* minmax(0,…): a coluna pode ficar menor que o conteúdo */
   gap: 14px;
   margin-bottom: 32px;
 }
 
 @media (max-width: 1180px) {
-  .cards-grid { grid-template-columns: repeat(2, 1fr); }
+  .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
-  .cards-grid { grid-template-columns: 1fr; }
+  .cards-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .card-classe {
@@ -44,8 +44,6 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
-  box-shadow: var(--shadow-panel);
-  border-top: 2px solid var(--card-cor, var(--accent));
 }
 
 .card-classe-header {
@@ -62,15 +60,15 @@
 }
 
 .card-classe-atingimento {
-  font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
 
 .card-classe-valor {
   font-family: var(--font-display);
   font-size: 25px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
   margin-bottom: 12px;
   letter-spacing: -0.01em;
@@ -133,8 +131,6 @@ table.tabela th {
   text-align: left;
   font-size: 11.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-tertiary);
   padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
@@ -199,7 +195,7 @@ table.tabela tbody tr:hover {
 }
 
 table.tabela tfoot td {
-  font-weight: 700;
+  font-weight: 600;
   border-top: 1px solid var(--border-strong);
   border-bottom: none;
   background: var(--bg-panel-raised);
@@ -332,7 +328,7 @@ td.negativo { color: var(--negative); }
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
 }
@@ -442,15 +438,13 @@ td.negativo { color: var(--negative); }
 .kpi-bloco-label {
   font-size: 12px;
   color: var(--text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin-bottom: 4px;
 }
 
 .kpi-bloco-valor {
   font-family: var(--font-display);
   font-size: 32px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 
@@ -468,12 +462,12 @@ td.negativo { color: var(--negative); }
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .aba-botao:hover {
@@ -508,8 +502,6 @@ td.negativo { color: var(--negative); }
   font-size: 11.5px;
   color: var(--text-tertiary);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 /* ---------- Painel de configuração do rebalanceamento ---------- */
@@ -565,7 +557,7 @@ td.negativo { color: var(--negative); }
 
 .rebal-resumo-valor {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   margin-top: 2px;
 }
 
@@ -647,7 +639,7 @@ td.negativo { color: var(--negative); }
 
 .modal-titulo {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -685,7 +677,7 @@ td.negativo { color: var(--negative); }
   background: var(--bg-panel-raised);
   border: 1px solid var(--border-strong);
   color: var(--text-secondary);
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 .modal-tipo-btn:hover {
   color: var(--text-primary);
@@ -752,8 +744,6 @@ td.negativo { color: var(--negative); }
 .cotacoes-token-label {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 .cotacoes-token-hint {
@@ -775,8 +765,9 @@ td.negativo { color: var(--negative); }
 }
 
 /* ---------- Tabela compacta (Rebalanceamento) ---------- */
+/* rola dentro do painel; Código (esquerda) e OP (direita) ficam fixos */
 .tabela-wrap--rebal {
-  overflow-x: visible;
+  overflow-x: auto;
 }
 table.tabela--rebal th {
   padding: 8px 8px;
@@ -820,7 +811,7 @@ table.tabela--rebal td.col-sticky-right {
   pointer-events: auto;
 }
 .toast--compra { background: var(--accent); }
-.toast--venda  { background: #e05555; }
+.toast--venda  { background: var(--negative); }
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -917,19 +908,27 @@ th.th-ordenavel--ativo .th-seta-icone {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 12.5px;
   font-weight: 600;
 }
 
 .cotacoes-status-badge--ok {
-  background: rgba(45, 212, 167, 0.12);
+  background: rgba(76, 195, 138, 0.12);
   color: var(--positive);
 }
 
 .cotacoes-status-badge--erro {
-  background: rgba(232, 98, 95, 0.12);
+  background: rgba(229, 72, 77, 0.12);
   color: var(--negative);
+}
+
+/* pendência de configuração (ex.: token não informado): neutro, vermelho fica para falhas */
+.cotacoes-status-badge--aviso {
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .cotacoes-status-badge--sync {
@@ -938,26 +937,16 @@ th.th-ordenavel--ativo .th-seta-icone {
 }
 
 /* ---------- Cotações: badge fonte (auto/manual) ---------- */
+/* Fonte da cotação: texto discreto (se repete em todas as linhas), não etiqueta colorida */
 .cotacoes-fonte-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
-.cotacoes-fonte-badge--auto {
-  background: rgba(45, 212, 167, 0.12);
-  color: var(--positive);
-}
+.cotacoes-fonte-badge--auto { color: var(--text-tertiary); }
 
-.cotacoes-fonte-badge--manual {
-  background: var(--bg-panel-raised);
-  color: var(--text-tertiary);
-  border: 1px solid var(--border-subtle);
-}
+/* "manual" pede ação do usuário: um tom acima */
+.cotacoes-fonte-badge--manual { color: var(--text-secondary); }
 
 @keyframes cotacoes-spin {
   to { transform: rotate(360deg); }
@@ -991,9 +980,9 @@ th.th-ordenavel--ativo .th-seta-icone {
 .historico-tipo-badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.03em;
 }
 .historico-tipo-badge--compra {
@@ -1015,7 +1004,7 @@ th.th-ordenavel--ativo .th-seta-icone {
   font-size: 10px;
   padding: 0 4px;
   margin-left: 5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .aba-botao--ativa .historico-aba-count {
   background: var(--accent-soft);
@@ -1026,9 +1015,9 @@ th.th-ordenavel--ativo .th-seta-icone {
 .provento-tipo-badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
@@ -1054,9 +1043,9 @@ th.th-ordenavel--ativo .th-seta-icone {
 .provento-status-badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.03em;
 }
 .provento-status-badge--PAGO {
@@ -1177,7 +1166,7 @@ th.th-ordenavel--ativo .th-seta-icone {
   right: 6px;
   color: var(--positive);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .campo-edicao-inline-warn {

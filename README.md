@@ -70,19 +70,12 @@ npm run tauri icon caminho/para/seu-logo.png
 Isso substitui automaticamente todos os formatos (`.ico`, `.icns`, PNGs em
 várias resoluções) dentro de `src-tauri/icons/`.
 
-## 6. Fontes (opcional)
+## 6. Fontes
 
-Por padrão o app usa fontes do sistema operacional (sem precisar de
-internet). Para usar a identidade visual original (Fraunces + Inter +
-JetBrains Mono):
-
-1. Baixe os arquivos `.woff2` de:
-   - Fraunces: https://fonts.google.com/specimen/Fraunces
-   - Inter: https://fonts.google.com/specimen/Inter
-   - JetBrains Mono: https://www.jetbrains.com/lp/mono/
-2. Coloque-os em `src/assets/fonts/`
-3. Descomente os blocos `@font-face` em `src/styles/fonts.css` e ajuste os
-   nomes de arquivo se necessário
+As fontes da identidade visual (Fraunces, Inter e JetBrains Mono) já vêm embutidas
+em `src/assets/fonts/` (arquivos `.woff2`, subconjunto latino, via Fontsource 5.3.0)
+e são carregadas por `src/styles/fonts.css`. Funcionam offline, no app Tauri e no
+GitHub Pages. Licença SIL Open Font License 1.1 — ver `src/assets/fonts/OFL.txt`.
 
 ## 7. Onde ficam os dados
 

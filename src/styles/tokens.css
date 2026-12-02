@@ -31,8 +31,8 @@
   --accent-dim: #1f9c7d;
   --accent-soft: rgba(45, 212, 167, 0.12);
 
-  --positive: #2dd4a7;
-  --negative: #e8625f;
+  --positive: #4cc38a; /* distinto do acento: verde de "ganho" não é verde de "ação" */
+  --negative: #e5484d;
   --warning: #e8b65f;
 
   /* Cores por classe de ativo (mesma paleta da planilha, ajustada para fundo escuro) */
@@ -57,7 +57,7 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
-  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.24);
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset; /* tema escuro: profundidade por degrau de superfície, sem sombra */
 
   --sidebar-width: 232px;
 }

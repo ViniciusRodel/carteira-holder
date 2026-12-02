@@ -1,0 +1,10 @@
+Fontes embutidas no Carteira Holder (arquivos .woff2 nesta pasta):
+
+- Fraunces — Copyright The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+- Inter — Copyright The Inter Project Authors (https://github.com/rsms/inter)
+- JetBrains Mono — Copyright The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+Distribuídas via Fontsource (https://fontsource.org), versão 5.3.0, subconjunto "latin".
+
+Todas licenciadas sob a SIL Open Font License, Versão 1.1.
+Texto completo da licença: https://openfontlicense.org/open-font-license-official-text/

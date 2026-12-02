@@ -6,6 +6,7 @@ import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/components.css";
 import "./styles/graficos.css";
+import "./styles/responsivo.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -8,12 +8,9 @@ import { CarteiraProvider } from "../lib/CarteiraContext";
 import { formatarMoeda } from "../lib/formato";
 import Proventos from "./Proventos";
 
-// Nenhum dos testes abaixo deveria precisar de rede por padrão — o cache de
-// proventos é sempre semeado "fresco" (buscadoEm = agora), dentro do TTL,
-// então atualizarProventos não dispara fetch no mount. O único fetch que pode
-// disparar é o de cotações (atualizarCotacoes, roda sempre no mount quando há
-// token) — mockado abaixo para não bater na rede real, igual ao restante da
-// suíte. Testes que clicam num botão de busca registram seus próprios handlers.
+// Nenhum dos testes abaixo deveria precisar de rede por padrão — o app não busca
+// nada ao abrir. O handler de cotações abaixo fica só como rede de segurança.
+// Testes que clicam num botão de busca registram seus próprios handlers.
 const server = setupServer(
   http.get("https://brapi.dev/api/v2/stocks/quote", () => HttpResponse.json({ results: [] }))
 );

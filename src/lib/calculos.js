@@ -103,6 +103,14 @@ export function deficitAtivo(ativos, ativo, metasClasse) {
 }
 
 /**
+ * Casas decimais permitidas na quantidade de um ativo: cripto é fracionada (8 casas, como nas
+ * corretoras); o resto (ações, FIIs, ETFs, renda fixa) negocia em unidades inteiras.
+ */
+export function casasQuantidade(classe) {
+  return classe === "Criptomoedas" ? 8 : 0;
+}
+
+/**
  * Calcula a tabela de rebalanceamento completa: para cada ativo incluído no cálculo,
  * distribui o valor do aporte proporcionalmente ao déficit de cada um.
  *
@@ -139,8 +147,9 @@ export function calcularRebalanceamento(ativos, metasClasse, valorAporte, codigo
   return linhas.map((linha) => {
     const valorAportar =
       somaDeficits > 0 ? (valorAporte * linha.deficit) / somaDeficits : 0;
+    const casas = casasQuantidade(linha.classe);
     const qtdComprar =
-      linha.cotacao > 0 ? Math.floor(valorAportar / linha.cotacao) : 0;
+      linha.cotacao > 0 ? Math.floor((valorAportar / linha.cotacao) * 10 ** casas) / 10 ** casas : 0;
     const vlrCompra = qtdComprar * linha.cotacao;
     return { ...linha, valorAportar, qtdComprar, vlrCompra };
   });
@@ -199,4 +208,30 @@ export function tabelaPosicaoAtual(ativos) {
 export function metasClasseValidas(metasClasse) {
   const soma = somaMetasClasse(metasClasse);
   return Math.abs(soma - 100) < 0.05;
+}
+
+/**
+ * Projeção de patrimônio com juros compostos, mês a mês.
+ * A taxa anual é efetiva (convenção brasileira): 12% a.a. ≈ 0,9489% a.m.
+ * Aportes entram no fim de cada mês. O loop mensal (em vez da fórmula fechada)
+ * funciona com taxa 0% e já entrega a série anual do gráfico.
+ *
+ * @param {number} valorInicial  R$ no mês 0
+ * @param {number} taxaAnualPct  ex.: 12 para 12% a.a.
+ * @param {number} aporteMensal  R$ por mês
+ * @param {number} anos
+ * @returns {{ ano: number, patrimonio: number, totalAportado: number, juros: number }[]}
+ */
+export function projetarPatrimonio(valorInicial, taxaAnualPct, aporteMensal, anos) {
+  const taxaMensal = Math.pow(1 + taxaAnualPct / 100, 1 / 12) - 1;
+  const serie = [];
+  let patrimonio = valorInicial;
+  for (let mes = 1; mes <= anos * 12; mes++) {
+    patrimonio = patrimonio * (1 + taxaMensal) + aporteMensal;
+    if (mes % 12 === 0) {
+      const totalAportado = valorInicial + aporteMensal * mes;
+      serie.push({ ano: mes / 12, patrimonio, totalAportado, juros: patrimonio - totalAportado });
+    }
+  }
+  return serie;
 }

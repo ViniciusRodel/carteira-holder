@@ -3,11 +3,19 @@ import { useCarteira } from "../lib/CarteiraContext";
 import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarNumero, formatarPercentual } from "../lib/formato";
+
+const COLUNAS_MOBILE = [
+  { campo: "valorInvestido", label: "Valor investido" },
+  { campo: "pctAtualCarteira", label: "% da carteira" },
+  { campo: "quantidade", label: "Quantidade" },
+  { campo: "codigo", label: "Código" },
+];
 
 export default function PosicaoAtual() {
   const { posicaoAtual, total, atualizarAtivo } = useCarteira();
-  const { ordenacao, alternarOrdem } = useOrdenacao(null, "desc");
+  const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao(null, "desc");
 
   const ordenados = useMemo(
     () => aplicarOrdenacao(posicaoAtual, ordenacao),
@@ -25,13 +33,14 @@ export default function PosicaoAtual() {
       <header className="page-header">
         <h1 className="page-title">Posição Atual</h1>
         <p className="page-subtitle">
-          Informe a quantidade que você possui de cada ativo. A cotação vem da tela "Cotações".
+          Quantas unidades você tem de cada ativo. O preço vem da tela Cotações
         </p>
       </header>
 
       <div className="painel">
+        <OrdenarMobile colunas={COLUNAS_MOBILE} ordenacao={ordenacao} onDefinir={definirOrdem} />
         <div className="tabela-wrap">
-          <table className="tabela">
+          <table className="tabela tabela--cards">
             <thead>
               <tr>
                 {th("codigo", "Código")}
@@ -47,13 +56,15 @@ export default function PosicaoAtual() {
               {ordenados.map((a) => (
                 <tr key={a.codigo}>
                   <td className="codigo-ativo">{a.codigo}</td>
-                  <td>
+                  <td className="cel-classe">
                     <ClassePill classe={a.classe} />
                   </td>
-                  <td className="alinhar-direita">
+                  <td className="alinhar-direita" data-label="Quantidade">
                     <input
                       type="number"
                       step="any"
+                      inputMode="decimal"
+                      aria-label={`Quantidade de ${a.codigo}`}
                       className="input-tabela num"
                       value={a.quantidade}
                       onChange={(e) =>
@@ -61,10 +72,10 @@ export default function PosicaoAtual() {
                       }
                     />
                   </td>
-                  <td className="alinhar-direita num">{formatarNumero(a.cotacao, 2)}</td>
-                  <td className="alinhar-direita num">{formatarMoeda(a.valorInvestido)}</td>
-                  <td className="alinhar-direita num">{formatarPercentual(a.pctAtualClasse)}</td>
-                  <td className="alinhar-direita num">{formatarPercentual(a.pctAtualCarteira)}</td>
+                  <td className="alinhar-direita num" data-label="Cotação (R$)">{formatarNumero(a.cotacao, 2)}</td>
+                  <td className="alinhar-direita num" data-label="Valor investido">{formatarMoeda(a.valorInvestido)}</td>
+                  <td className="alinhar-direita num col-sec">{formatarPercentual(a.pctAtualClasse)}</td>
+                  <td className="alinhar-direita num" data-label="% da carteira">{formatarPercentual(a.pctAtualCarteira)}</td>
                 </tr>
               ))}
             </tbody>

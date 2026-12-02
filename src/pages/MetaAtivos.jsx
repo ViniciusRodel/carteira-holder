@@ -4,14 +4,24 @@ import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
 import CampoEdicaoInline from "../components/CampoEdicaoInline";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarPercentual } from "../lib/formato";
 import { useToast } from "../lib/useToast";
+
+const COLUNAS_MOBILE = [
+  { campo: "pctCarteira", label: "% da carteira" },
+  { campo: "nota", label: "Nota" },
+  { campo: "precoTeto", label: "Preço teto" },
+  { campo: "codigo", label: "Código" },
+];
 
 export default function MetaAtivos() {
   const { classes, metaAtivos, atualizarAtivo, removerAtivo, adicionarAtivo } = useCarteira();
   const [classeAtiva, setClasseAtiva] = useState("Todos");
   const [novo, setNovo] = useState({ codigo: "", nota: "", precoTeto: "", classe: classes[0] });
-  const { ordenacao, alternarOrdem } = useOrdenacao(null, "desc");
+  const [erroNovo, setErroNovo] = useState("");
+  const [removendo, setRemovendo] = useState(null); // confirmação dupla da remoção
+  const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao(null, "desc");
   const { toasts, add: addToast } = useToast();
 
   const abas = ["Todos", ...classes];
@@ -41,9 +51,15 @@ export default function MetaAtivos() {
 
   function handleAdicionar(e) {
     e.preventDefault();
-    if (!novo.codigo.trim()) return;
+    const codigo = novo.codigo.trim().toUpperCase();
+    if (!codigo) return;
+    if (metaAtivos.some((a) => a.codigo === codigo)) {
+      setErroNovo(`${codigo} já está na carteira.`);
+      return;
+    }
+    setErroNovo("");
     adicionarAtivo({
-      codigo: novo.codigo.trim().toUpperCase(),
+      codigo,
       classe: novo.classe,
       nota: parseFloat(novo.nota) || 0,
       precoTeto: parseFloat(novo.precoTeto) || 0,
@@ -56,12 +72,10 @@ export default function MetaAtivos() {
   return (
     <div>
       <header className="page-header">
-        <h1 className="page-title">Carteira Meta — Ativos</h1>
+        <h1 className="page-title">Metas por ativo</h1>
         <p className="page-subtitle">
-          Cadastre cada ativo com sua Nota (peso dentro da classe) e Preço Teto. % Classe e % Carteira são calculados
-          automaticamente. <strong>Preço teto é só referência</strong> — não entra em nenhum cálculo da carteira. A
-          cotação usada no Dashboard, Posição Atual e Rebalanceamento só muda na aba <strong>Cotações</strong> (ou
-          clicando na seta ao lado do preço teto abaixo para aplicar esse valor como cotação atual).
+          A nota define o peso de cada ativo dentro da classe; os percentuais são calculados a partir dela.
+          O preço teto é só referência e não entra nos cálculos. Para usá-lo como cotação, toque na seta ao lado dele.
         </p>
       </header>
 
@@ -79,8 +93,9 @@ export default function MetaAtivos() {
 
       <form className="painel form-novo-ativo" onSubmit={handleAdicionar}>
         <div className="campo-form">
-          <label>Código</label>
+          <label htmlFor="novo-codigo">Código</label>
           <input
+            id="novo-codigo"
             className="input-base"
             value={novo.codigo}
             onChange={(e) => setNovo({ ...novo, codigo: e.target.value })}
@@ -88,8 +103,9 @@ export default function MetaAtivos() {
           />
         </div>
         <div className="campo-form">
-          <label>Classe</label>
+          <label htmlFor="novo-classe">Classe</label>
           <select
+            id="novo-classe"
             className="input-base"
             value={novo.classe}
             onChange={(e) => setNovo({ ...novo, classe: e.target.value })}
@@ -102,20 +118,24 @@ export default function MetaAtivos() {
           </select>
         </div>
         <div className="campo-form">
-          <label>Nota</label>
+          <label htmlFor="novo-nota">Nota</label>
           <input
+            id="novo-nota"
             className="input-base"
             type="number"
+            inputMode="decimal"
             value={novo.nota}
             onChange={(e) => setNovo({ ...novo, nota: e.target.value })}
             placeholder="0"
           />
         </div>
         <div className="campo-form">
-          <label>Preço teto (R$)</label>
+          <label htmlFor="novo-teto">Preço teto (R$)</label>
           <input
+            id="novo-teto"
             className="input-base"
             type="number"
+            inputMode="decimal"
             step="0.01"
             value={novo.precoTeto}
             onChange={(e) => setNovo({ ...novo, precoTeto: e.target.value })}
@@ -125,11 +145,17 @@ export default function MetaAtivos() {
         <button type="submit" className="botao botao-primario">
           Adicionar
         </button>
+        {erroNovo && (
+          <span role="alert" className="negativo" style={{ fontSize: 13, alignSelf: "center" }}>
+            {erroNovo}
+          </span>
+        )}
       </form>
 
       <div className="painel">
+        <OrdenarMobile colunas={COLUNAS_MOBILE} ordenacao={ordenacao} onDefinir={definirOrdem} />
         <div className="tabela-wrap">
-          <table className="tabela">
+          <table className="tabela tabela--cards">
             <thead>
               <tr>
                 {th("codigo", "Código")}
@@ -151,10 +177,10 @@ export default function MetaAtivos() {
               {filtrados.map((a) => (
                 <tr key={a.codigo}>
                   <td className="codigo-ativo">{a.codigo}</td>
-                  <td>
+                  <td className="cel-classe">
                     <ClassePill classe={a.classe} />
                   </td>
-                  <td className="alinhar-direita">
+                  <td className="alinhar-direita" data-label="Nota">
                     <CampoEdicaoInline
                       valor={a.nota}
                       formato="numero"
@@ -164,7 +190,7 @@ export default function MetaAtivos() {
                       onCommit={(novoValor) => atualizarAtivo(a.codigo, { nota: novoValor })}
                     />
                   </td>
-                  <td className="alinhar-direita">
+                  <td className="alinhar-direita" data-label="Preço teto (R$)">
                     <span className="meta-ativos-preco-teto">
                       <span className="num">{formatarMoeda(a.precoTeto)}</span>
                       <button
@@ -183,17 +209,22 @@ export default function MetaAtivos() {
                       </button>
                     </span>
                   </td>
-                  <td className="alinhar-direita num">{formatarPercentual(a.pctClasse)}</td>
-                  <td className="alinhar-direita num">{formatarPercentual(a.pctMetaClasse)}</td>
-                  <td className="alinhar-direita num">{formatarPercentual(a.pctCarteira)}</td>
-                  <td className="alinhar-centro">
+                  <td className="alinhar-direita num" data-label="% da classe">{formatarPercentual(a.pctClasse)}</td>
+                  <td className="alinhar-direita num col-sec">{formatarPercentual(a.pctMetaClasse)}</td>
+                  <td className="alinhar-direita num" data-label="% da carteira">{formatarPercentual(a.pctCarteira)}</td>
+                  <td className="alinhar-centro cel-acoes">
                     <button
-                      className="botao botao-icone botao-perigo"
-                      onClick={() => removerAtivo(a.codigo)}
-                      aria-label={`Remover ${a.codigo}`}
+                      className={`botao ${removendo === a.codigo ? "botao-perigo-solid" : "botao-icone botao-perigo"}`}
+                      onClick={() => {
+                        if (removendo !== a.codigo) { setRemovendo(a.codigo); return; }
+                        removerAtivo(a.codigo);
+                        setRemovendo(null);
+                      }}
+                      onBlur={() => setTimeout(() => setRemovendo(null), 200)}
+                      aria-label={removendo === a.codigo ? `Confirmar remoção de ${a.codigo}` : `Remover ${a.codigo}`}
                       title="Remover"
                     >
-                      <IconeLixeira />
+                      {removendo === a.codigo ? "Confirmar remoção" : <IconeLixeira />}
                     </button>
                   </td>
                 </tr>

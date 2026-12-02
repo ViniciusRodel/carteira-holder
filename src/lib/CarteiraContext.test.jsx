@@ -410,14 +410,44 @@ describe("atualizarProventos — cache com TTL", () => {
   }, 10000);
 });
 
-describe("ciclo de vida do polling de cotações", () => {
-  it("limpa o intervalo de atualização automática ao desmontar", () => {
-    const clearSpy = vi.spyOn(global, "clearInterval");
-    const { unmount } = renderCarteira();
+describe("sem busca automática (economiza a cota da brapi)", () => {
+  it("não chama nenhuma API ao abrir, mesmo com token e ativos B3/cripto", async () => {
+    localStorage.setItem("carteira:brapiToken", JSON.stringify("token-teste"));
+    localStorage.setItem(
+      "carteira:ativos",
+      JSON.stringify([
+        { codigo: "PETR4", classe: "Ações", nota: 1, precoTeto: 0, cotacao: 10, quantidade: 1 },
+        { codigo: "MXRF11", classe: "FIIs", nota: 1, precoTeto: 0, cotacao: 10, quantidade: 1 },
+        { codigo: "BTC", classe: "Criptomoedas", nota: 1, precoTeto: 0, cotacao: 10, quantidade: 1 },
+      ])
+    );
+    let chamadas = 0;
+    server.use(
+      http.get("https://brapi.dev/*", () => { chamadas++; return HttpResponse.json({ results: [] }); }),
+      http.get("https://api.coingecko.com/*", () => { chamadas++; return HttpResponse.json({}); })
+    );
 
-    unmount();
+    const { result } = renderCarteira();
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 
-    expect(clearSpy).toHaveBeenCalled();
-    clearSpy.mockRestore();
+    expect(result.current.brapiToken).toBe("token-teste");
+    expect(chamadas).toBe(0);
+  });
+});
+
+describe("erro da brapi mostra o motivo do corpo da resposta", () => {
+  it("inclui a mensagem da API além do código HTTP", async () => {
+    server.use(
+      http.get("https://brapi.dev/api/v2/stocks/quote", () =>
+        HttpResponse.json({ error: true, message: "Token de autenticação inválido ou inativo" }, { status: 401 })
+      )
+    );
+    const { result } = renderCarteira();
+    act(() => { result.current.setBrapiToken("token-ruim"); });
+
+    let resposta;
+    await act(async () => { resposta = await result.current.atualizarCotacaoUnica("PETR4", "Ações"); });
+
+    expect(resposta.erro).toBe("HTTP 401: Token de autenticação inválido ou inativo");
   });
 });

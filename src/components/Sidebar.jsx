@@ -1,20 +1,26 @@
-import React, { useSyncExternalStore } from "react";
-import { NavLink } from "react-router-dom";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/AuthContext";
 import { persistencia } from "../lib/storage";
 
+// `curto` = rótulo na barra inferior do celular; itens com `curto` aparecem nela, o resto vai em "Mais".
 const ITENS = [
-  { to: "/", label: "Dashboard", icone: IconeDashboard },
-  { to: "/cotacoes", label: "Cotações", icone: IconeCotacoes },
-  { to: "/meta-classes", label: "Meta — Classes", icone: IconeMetaClasses },
-  { to: "/meta-ativos", label: "Meta — Ativos", icone: IconeMetaAtivos },
+  { to: "/", label: "Dashboard", curto: "Início", icone: IconeDashboard },
+  { to: "/cotacoes", label: "Cotações", curto: "Cotações", icone: IconeCotacoes },
+  { to: "/meta-classes", label: "Metas por classe", icone: IconeMetaClasses },
+  { to: "/meta-ativos", label: "Metas por ativo", icone: IconeMetaAtivos },
   { to: "/posicao-atual", label: "Posição Atual", icone: IconePosicao },
-  { to: "/rebalanceamento", label: "Rebalanceamento", icone: IconeRebalanceamento },
+  { to: "/rebalanceamento", label: "Rebalanceamento", curto: "Rebalancear", icone: IconeRebalanceamento },
   { to: "/proventos", label: "Proventos", icone: IconeProventos },
   { to: "/historico", label: "Histórico", icone: IconeHistorico },
+  { to: "/projecao", label: "Projeção", curto: "Projeção", icone: IconeProjecao },
 ];
+const PRINCIPAIS = ITENS.filter((i) => i.curto);
+const SECUNDARIOS = ITENS.filter((i) => !i.curto);
 
-export default function Sidebar() {
+const classeLink = (base) => ({ isActive }) => `${base}${isActive ? ` ${base}--active` : ""}`;
+
+function useStatusSessao() {
   const { usuario, sair } = useAuth();
   const status = useSyncExternalStore(persistencia.assinar, persistencia.status);
   const textoRodape = status.erro
@@ -22,6 +28,102 @@ export default function Sidebar() {
     : status.modo === "nuvem"
       ? status.salvando ? "Salvando na nuvem…" : "Sincronizado na nuvem"
       : "Dados salvos neste dispositivo";
+  return { usuario, sair, status, textoRodape };
+}
+
+export default function Sidebar() {
+  return (
+    <>
+      <SidebarDesktop />
+      <BarraSuperior />
+      <BarraInferior />
+    </>
+  );
+}
+
+/* Celular/tablet (≤ 900px): marca + alerta de sincronização. O texto do erro fica no "Mais". */
+function BarraSuperior() {
+  const { status } = useStatusSessao();
+  return (
+    <header className="topbar">
+      <div className="sidebar-brand-mark" aria-hidden="true">CH</div>
+      <span className="sidebar-brand-title">Carteira Holder</span>
+      {status.erro && (
+        <span className="topbar-alerta" role="img" aria-label="Erro de sincronização" title={status.erro}>⚠</span>
+      )}
+    </header>
+  );
+}
+
+function BarraInferior() {
+  const { usuario, sair, status, textoRodape } = useStatusSessao();
+  const [maisAberto, setMaisAberto] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => setMaisAberto(false), [pathname]);
+  useEffect(() => {
+    if (!maisAberto) return undefined;
+    const fecharNoEsc = (e) => e.key === "Escape" && setMaisAberto(false);
+    window.addEventListener("keydown", fecharNoEsc);
+    return () => window.removeEventListener("keydown", fecharNoEsc);
+  }, [maisAberto]);
+
+  const maisAtivo = maisAberto || SECUNDARIOS.some((i) => i.to === pathname);
+
+  return (
+    <>
+      <nav className="bottom-nav" aria-label="Navegação principal">
+        {PRINCIPAIS.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.to === "/"} className={classeLink("bottom-nav-link")}>
+            <item.icone />
+            <span>{item.curto}</span>
+          </NavLink>
+        ))}
+        <button
+          type="button"
+          className={`bottom-nav-link${maisAtivo ? " bottom-nav-link--active" : ""}${status.erro ? " bottom-nav-link--alerta" : ""}`}
+          aria-expanded={maisAberto}
+          aria-controls="menu-mais"
+          onClick={() => setMaisAberto((v) => !v)}
+        >
+          <IconeMais />
+          <span>Mais</span>
+        </button>
+      </nav>
+
+      {/* Só existe no DOM quando aberto: não duplica links, "Sair" nem o status para os testes */}
+      {maisAberto && (
+        <div className="mais-overlay" onClick={() => setMaisAberto(false)}>
+          <div id="menu-mais" className="mais-folha" onClick={(e) => e.stopPropagation()}>
+            <nav aria-label="Mais telas">
+              {SECUNDARIOS.map((item) => (
+                <NavLink key={item.to} to={item.to} className={classeLink("sidebar-link")}>
+                  <item.icone />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+            {usuario && (
+              <div className="sidebar-sessao">
+                <span className="sidebar-sessao-usuario">{usuario}</span>
+                <button type="button" className="botao botao-ghost sidebar-sessao-sair" onClick={sair}>
+                  Sair
+                </button>
+              </div>
+            )}
+            <div className={`sidebar-footer${status.erro ? " sidebar-footer--erro" : ""}`} role="status">
+              <span className="sidebar-footer-dot" />
+              {textoRodape}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SidebarDesktop() {
+  const { usuario, sair, status, textoRodape } = useStatusSessao();
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -32,14 +134,9 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" aria-label="Navegação">
         {ITENS.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === "/"}
-            className={({ isActive }) => `sidebar-link${isActive ? " sidebar-link--active" : ""}`}
-          >
+          <NavLink key={item.to} to={item.to} end={item.to === "/"} className={classeLink("sidebar-link")}>
             <item.icone />
             <span>{item.label}</span>
           </NavLink>
@@ -129,6 +226,25 @@ function IconeHistorico() {
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
       <circle cx="9" cy="9" r="6.5" stroke="currentColor" strokeWidth="1.5" />
       <path d="M9 5.5V9l2.5 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function IconeProjecao() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M2.5 15.5h13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="3.5" y="11" width="2.6" height="4.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="7.7" y="8" width="2.6" height="7.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="11.9" y="4" width="2.6" height="11.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+function IconeMais() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <circle cx="4" cy="9" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="9" r="1.4" fill="currentColor" />
+      <circle cx="14" cy="9" r="1.4" fill="currentColor" />
     </svg>
   );
 }

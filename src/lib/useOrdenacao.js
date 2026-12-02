@@ -10,7 +10,10 @@ export function useOrdenacao(padraoColuna = null, padraoDir = "desc") {
     }));
   }, []);
 
-  return { ordenacao, alternarOrdem };
+  // usado pelo seletor "Ordenar por" do celular, onde o cabeçalho da tabela fica escondido
+  const definirOrdem = useCallback((campo, direcao) => setOrdenacao({ campo, direcao }), []);
+
+  return { ordenacao, alternarOrdem, definirOrdem };
 }
 
 export function aplicarOrdenacao(lista, { campo, direcao }) {

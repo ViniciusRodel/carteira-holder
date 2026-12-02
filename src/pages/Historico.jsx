@@ -3,6 +3,7 @@ import { useCarteira } from "../lib/CarteiraContext";
 import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarQuantidade } from "../lib/formato";
 
 function formatarDataHora(isoStr) {
@@ -14,11 +15,17 @@ function formatarDataHora(isoStr) {
   });
 }
 
+const COLUNAS_MOBILE = [
+  { campo: "data", label: "Data" },
+  { campo: "valor", label: "Valor total" },
+  { campo: "codigo", label: "Código" },
+];
+
 export default function Historico() {
   const { historico, limparHistorico } = useCarteira();
   const [filtro, setFiltro] = useState("todos");
   const [confirmandoLimpar, setConfirmandoLimpar] = useState(false);
-  const { ordenacao, alternarOrdem } = useOrdenacao("data", "desc");
+  const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao("data", "desc");
 
   const filtrados = useMemo(() => {
     const base = filtro === "todos" ? historico : historico.filter((h) => h.tipo === filtro);
@@ -44,7 +51,7 @@ export default function Historico() {
     <div>
       <header className="page-header">
         <h1 className="page-title">Histórico</h1>
-        <p className="page-subtitle">Registro de todas as compras e vendas lançadas no app.</p>
+        <p className="page-subtitle">Compras e vendas lançadas no app</p>
       </header>
 
       <div className="kpi-linha">
@@ -78,7 +85,7 @@ export default function Historico() {
               onClick={handleLimpar}
               onBlur={() => setTimeout(() => setConfirmandoLimpar(false), 200)}
             >
-              {confirmandoLimpar ? "⚠ Confirmar limpeza" : "Limpar histórico"}
+              {confirmandoLimpar ? "Confirmar limpeza" : "Limpar histórico"}
             </button>
           )}
         </div>
@@ -111,8 +118,10 @@ export default function Historico() {
             <p>Use os botões de Comprar ou Vender no Rebalanceamento para registrar operações aqui.</p>
           </div>
         ) : (
+          <>
+          <OrdenarMobile colunas={COLUNAS_MOBILE} ordenacao={ordenacao} onDefinir={definirOrdem} />
           <div className="tabela-wrap">
-            <table className="tabela">
+            <table className="tabela tabela--cards">
               <thead>
                 <tr>
                   {th("data", "Data / Hora", "", "Data e hora em que a operação foi registrada")}
@@ -127,17 +136,17 @@ export default function Historico() {
               <tbody>
                 {filtrados.map((h, i) => (
                   <tr key={i} data-codigo={h.codigo} data-tipo={h.tipo}>
-                    <td style={{ color: "var(--text-secondary)", fontSize: 12 }}>{formatarDataHora(h.data)}</td>
+                    <td style={{ color: "var(--text-secondary)", fontSize: 12 }} data-label="Data">{formatarDataHora(h.data)}</td>
                     <td className="codigo-ativo">{h.codigo}</td>
-                    <td><ClassePill classe={h.classe} /></td>
-                    <td>
+                    <td className="cel-classe"><ClassePill classe={h.classe} /></td>
+                    <td data-label="Tipo">
                       <span className={`historico-tipo-badge historico-tipo-badge--${h.tipo}`}>
                         {h.tipo === "compra" ? "↑ Compra" : "↓ Venda"}
                       </span>
                     </td>
-                    <td className="alinhar-direita num">{formatarQuantidade(h.quantidade)}</td>
-                    <td className="alinhar-direita num">{formatarMoeda(h.cotacao)}</td>
-                    <td className={`alinhar-direita num ${h.tipo === "compra" ? "positivo" : "negativo"}`}>
+                    <td className="alinhar-direita num" data-label="Qtd.">{formatarQuantidade(h.quantidade)}</td>
+                    <td className="alinhar-direita num col-sec">{formatarMoeda(h.cotacao)}</td>
+                    <td className={`alinhar-direita num ${h.tipo === "compra" ? "positivo" : "negativo"}`} data-label="Valor total">
                       <strong>{formatarMoeda(h.valor)}</strong>
                     </td>
                   </tr>
@@ -157,6 +166,7 @@ export default function Historico() {
               )}
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

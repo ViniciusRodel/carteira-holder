@@ -4,15 +4,17 @@ import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
 import CampoEdicaoInline from "../components/CampoEdicaoInline";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda } from "../lib/formato";
 import { useToast } from "../lib/useToast";
 
 const REGEX_B3 = /^[A-Z]{3,5}\d{1,2}$/;
 
-function formatarHora(data) {
-  if (!data) return null;
-  return data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
+const COLUNAS_MOBILE = [
+  { campo: "codigo", label: "Código" },
+  { campo: "classe", label: "Classe" },
+  { campo: "cotacao", label: "Cotação" },
+];
 
 export default function Cotacoes() {
   const {
@@ -21,7 +23,6 @@ export default function Cotacoes() {
     atualizarCotacaoUnica,
     iniciarEdicaoCotacao,
     finalizarEdicaoCotacao,
-    statusCotacao,
     brapiToken,
     setBrapiToken,
   } = useCarteira();
@@ -33,6 +34,7 @@ export default function Cotacoes() {
   const [carregando, setCarregando] = useState({}); // { [codigo]: true | "ok" | "erro" }
   const [atualizandoTodos, setAtualizandoTodos] = useState(false);
   const [statusManual, setStatusManual] = useState(null); // resultado da última atualização manual
+  const [erroPorAtivo, setErroPorAtivo] = useState({}); // { [codigo]: mensagem de erro da última busca }
   const canceladoRef = useRef(false);
   const { toasts, add: addToast } = useToast();
 
@@ -43,7 +45,7 @@ export default function Cotacoes() {
     setTimeout(() => setTokenSalvo(false), 2500);
   }
 
-  const { ordenacao, alternarOrdem } = useOrdenacao(null, "desc");
+  const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao(null, "desc");
 
   const filtrados = useMemo(() => {
     const base = ativos.filter((a) => a.codigo.toLowerCase().includes(busca.toLowerCase()));
@@ -56,12 +58,16 @@ export default function Cotacoes() {
     </ThOrdenavel>
   );
 
-  const { atualizando, atualizadoEm, atualizados, erro } = statusCotacao;
-
   const atualizarUm = useCallback(async (codigo, classe) => {
     setCarregando((prev) => ({ ...prev, [codigo]: true }));
     const resultado = await atualizarCotacaoUnica(codigo, classe);
     setCarregando((prev) => ({ ...prev, [codigo]: resultado.ok ? "ok" : "erro" }));
+    setErroPorAtivo((prev) => {
+      const next = { ...prev };
+      if (resultado.ok) delete next[codigo];
+      else next[codigo] = resultado.erro || "erro desconhecido";
+      return next;
+    });
     setTimeout(() => setCarregando((prev) => ({ ...prev, [codigo]: false })), 3000);
     return resultado;
   }, [atualizarCotacaoUnica]);
@@ -80,25 +86,30 @@ export default function Cotacoes() {
     const total = cripto.length + b3.length;
     let ok = 0;
     let erros = 0;
+    let exemploErro = null;
+    const contar = (a, r) => {
+      if (r?.ok) { ok++; return; }
+      erros++;
+      exemploErro ??= `${a.codigo}: ${r?.erro ?? "erro desconhecido"}`;
+    };
 
     setStatusManual({ estado: "atualizando", progresso: 0, total });
 
     // Cripto em paralelo (CoinGecko não tem limite de lote)
     const resultsCripto = await Promise.all(cripto.map((a) => atualizarUm(a.codigo, a.classe)));
-    resultsCripto.forEach((r) => { if (r?.ok) ok++; else erros++; });
+    resultsCripto.forEach((r, i) => contar(cripto[i], r));
     setStatusManual((s) => ({ ...s, progresso: cripto.length }));
 
     // B3 sequencial — plano gratuito brapi.dev não suporta múltiplos símbolos
     for (const a of b3) {
       if (canceladoRef.current) break;
-      const r = await atualizarUm(a.codigo, a.classe);
-      if (r?.ok) ok++; else erros++;
+      contar(a, await atualizarUm(a.codigo, a.classe));
       setStatusManual((s) => ({ ...s, progresso: s.progresso + 1 }));
       await new Promise((r) => setTimeout(r, 300));
     }
 
     const cancelado = canceladoRef.current;
-    setStatusManual({ estado: cancelado ? "parcial" : erros === 0 ? "ok" : "parcial", ok, erros, total });
+    setStatusManual({ estado: cancelado ? "parcial" : erros === 0 ? "ok" : "parcial", ok, erros, total, exemploErro });
     setAtualizandoTodos(false);
     canceladoRef.current = false;
   }, [ativos, atualizarUm, atualizandoTodos]);
@@ -108,10 +119,8 @@ export default function Cotacoes() {
       <header className="page-header">
         <h1 className="page-title">Cotações</h1>
         <p className="page-subtitle">
-          Ações, FIIs, ETFs e criptomoedas atualizam automaticamente a cada 15 min via brapi.dev.
-          Renda fixa é sempre manual. <strong>A Cotação aqui é o preço usado em todos os cálculos</strong> —
-          Dashboard, Posição Atual e Rebalanceamento (diferente do "Preço teto" da aba Meta — Ativos, que é só
-          referência).
+          O preço que entra em todos os cálculos da carteira. Ações, FIIs, ETFs e cripto são buscados
+          só quando você toca em "Atualizar todos" ou no ↻ do ativo; renda fixa é atualizada à mão.
         </p>
       </header>
 
@@ -146,7 +155,7 @@ export default function Cotacoes() {
             className="botao botao-primario"
             disabled={tokenInput.trim() === brapiToken && brapiToken !== ""}
           >
-            {tokenSalvo ? "✓ Salvo!" : "Salvar"}
+            {tokenSalvo ? "Salvo" : "Salvar"}
           </button>
         </div>
       </form>
@@ -164,18 +173,11 @@ export default function Cotacoes() {
           ) : statusManual?.estado === "parcial" ? (
             <span className="cotacoes-status-badge cotacoes-status-badge--erro">
               <AlertIcon /> {statusManual.ok} atualizados, {statusManual.erros} com erro
+              {statusManual.exemploErro && ` — ex: ${statusManual.exemploErro}`}
             </span>
-          ) : atualizando ? (
-            <span className="cotacoes-status-badge cotacoes-status-badge--sync">
-              <SpinnerIcon /> Sincronizando em background…
-            </span>
-          ) : erro ? (
-            <span className="cotacoes-status-badge cotacoes-status-badge--erro">
-              <AlertIcon /> {erro}
-            </span>
-          ) : atualizadoEm ? (
-            <span className="cotacoes-status-badge cotacoes-status-badge--ok">
-              <CheckIcon /> {atualizados} ativo{atualizados !== 1 ? "s" : ""} atualizado{atualizados !== 1 ? "s" : ""} às {formatarHora(atualizadoEm)}
+          ) : !brapiToken ? (
+            <span className="cotacoes-status-badge cotacoes-status-badge--aviso">
+              <AlertIcon /> Sem token brapi.dev: só cripto será atualizada.
             </span>
           ) : null}
         </div>
@@ -196,12 +198,14 @@ export default function Cotacoes() {
             className="input-base"
             style={{ maxWidth: 220 }}
             placeholder="Buscar código..."
+            aria-label="Buscar código"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
+        <OrdenarMobile colunas={COLUNAS_MOBILE} ordenacao={ordenacao} onDefinir={definirOrdem} />
         <div className="tabela-wrap">
-          <table className="tabela">
+          <table className="tabela tabela--cards">
             <thead>
               <tr>
                 {th("codigo", "Código")}
@@ -225,12 +229,12 @@ export default function Cotacoes() {
                 return (
                   <tr key={ativo.codigo}>
                     <td className="codigo-ativo">{ativo.codigo}</td>
-                    <td>
+                    <td className="cel-classe">
                       <ClassePill classe={ativo.classe} />
                     </td>
-                    <td className="alinhar-centro">
+                    <td className="alinhar-centro" data-label="Fonte">
                       {autoAtualiza ? (
-                        <span className="cotacoes-fonte-badge cotacoes-fonte-badge--auto" title="Atualizado automaticamente via brapi.dev">
+                        <span className="cotacoes-fonte-badge cotacoes-fonte-badge--auto" title={isCripto ? "Buscado na CoinGecko ao atualizar" : "Buscado na brapi.dev ao atualizar"}>
                           auto
                         </span>
                       ) : (
@@ -239,7 +243,7 @@ export default function Cotacoes() {
                         </span>
                       )}
                     </td>
-                    <td className="alinhar-direita">
+                    <td className="alinhar-direita" data-label="Cotação (R$)">
                       <CampoEdicaoInline
                         valor={ativo.cotacao}
                         ariaLabel={`Cotação de ${ativo.codigo} em reais`}
@@ -257,12 +261,17 @@ export default function Cotacoes() {
                         }}
                       />
                     </td>
-                    <td className="alinhar-centro">
+                    <td className="alinhar-centro cel-acoes">
                       {autoAtualiza ? (
                         <button
                           className={`cotacoes-btn-atualizar ${estado === "ok" ? "cotacoes-btn-atualizar--ok" : estado === "erro" ? "cotacoes-btn-atualizar--erro" : ""}`}
-                          title={`Atualizar cotação de ${ativo.codigo}`}
-                          onClick={() => atualizarUm(ativo.codigo, ativo.classe)}
+                          title={erroPorAtivo[ativo.codigo] ? `${ativo.codigo}: ${erroPorAtivo[ativo.codigo]}` : `Atualizar cotação de ${ativo.codigo}`}
+                          aria-label={`Atualizar cotação de ${ativo.codigo}`}
+                          onClick={async () => {
+                            const r = await atualizarUm(ativo.codigo, ativo.classe);
+                            // no celular não há tooltip: o motivo da falha vai para o badge de status
+                            if (!r.ok) setStatusManual({ estado: "parcial", ok: 0, erros: 1, exemploErro: `${ativo.codigo}: ${r.erro}` });
+                          }}
                           disabled={estado === true}
                         >
                           {estado === true ? <SpinnerIcon /> : estado === "ok" ? <CheckIcon /> : estado === "erro" ? <AlertIcon /> : <RefreshIcon />}
@@ -276,7 +285,7 @@ export default function Cotacoes() {
               })}
               {filtrados.length === 0 && (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={5} className="cel-larga">
                     <div className="empty-state">
                       <p className="empty-state-titulo">Nenhum ativo encontrado</p>
                       <p>Ajuste o termo de busca.</p>

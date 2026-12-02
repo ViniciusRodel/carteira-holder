@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useCarteira } from "../lib/CarteiraContext";
 import CardClasse from "../components/CardClasse";
-import GraficoPizza from "../components/GraficoPizza";
 import GraficoBarras from "../components/GraficoBarras";
+import DistanciaMeta from "../components/DistanciaMeta";
 import { formatarMoeda } from "../lib/formato";
 
 export default function Dashboard() {
@@ -22,7 +22,7 @@ export default function Dashboard() {
     <div>
       <header className="page-header">
         <h1 className="page-title">Dashboard</h1>
-        <p className="page-subtitle">Resumo por classe de ativo, com posição atual frente à meta.</p>
+        <p className="page-subtitle">Quanto você tem em cada classe e quanto falta para a meta</p>
       </header>
 
       <div className="kpi-linha">
@@ -33,15 +33,15 @@ export default function Dashboard() {
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
           {confirmando && (
             <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-              Isso vai substituir todos os dados pelos do PDF. Confirma?
+              Isso vai substituir todos os seus dados pela carteira de exemplo. Confirma?
             </span>
           )}
           <button
-            className={`botao ${confirmando ? "botao-perigo-solid" : "botao-secundario"}`}
+            className={`botao ${confirmando ? "botao-perigo-solid" : "botao-ghost"}`}
             onClick={handleRedefinir}
             onBlur={() => setTimeout(() => setConfirmando(false), 200)}
           >
-            {confirmando ? "⚠ Confirmar redefinição" : "↺ Redefinir dados (PDF)"}
+            {confirmando ? "Substituir meus dados" : "Carregar carteira de exemplo"}
           </button>
         </div>
       </div>
@@ -53,9 +53,8 @@ export default function Dashboard() {
       </div>
 
       <div className="graficos-grid">
-        <GraficoPizza dados={resumoClasses} chave="pctAtual" titulo="Classe de ativos — Atual" />
-        <GraficoPizza dados={resumoClasses} chave="pctMeta" titulo="Classe de ativos — Meta" />
-        <GraficoBarras dados={resumoClasses} titulo="Atual vs. Meta por classe" />
+        <GraficoBarras dados={resumoClasses} titulo="Peso de cada classe hoje e a meta" />
+        <DistanciaMeta resumoClasses={resumoClasses} total={total} />
       </div>
     </div>
   );

@@ -71,12 +71,16 @@ src/
     Proventos.test.jsx      # Estado sem token, tabela de ativos, busca individual, filtro por aba, estado vazio
     Historico.jsx           # Registro de todas as operações realizadas
     Historico.test.jsx      # Confirmação dupla do botão "Limpar histórico"
+    Projecao.jsx            # Simulador de juros compostos (valor inicial, % a.a. efetiva, aporte mensal); estado local
 
   components/
-    Sidebar.jsx             # Navegação lateral fixa
+    Sidebar.jsx             # Sidebar (desktop) + barra superior e barra inferior com menu "Mais" (≤ 900px).
+                            #   ITENS: item com `curto` vai para a barra inferior; sessão/Sair/status ficam no "Mais"
+    OrdenarMobile.jsx       # Seletor "Ordenar por" que só aparece ≤ 600px (o thead some quando a tabela vira cards)
+    GraficoProjecao.jsx     # SVG — barras empilhadas aportado + juros, uma por ano (Projeção)
     CardClasse.jsx          # Card de resumo de cada classe (Dashboard)
-    GraficoPizza.jsx        # SVG puro (sem lib externa) — pizza atual vs meta
-    GraficoBarras.jsx       # SVG puro (sem lib externa) — barras atual vs meta
+    GraficoBarras.jsx       # SVG puro — gráfico principal do Dashboard: peso atual por classe + traço da meta
+    DistanciaMeta.jsx       # Lista "Onde falta mais": R$ que falta/sobra por classe; acento só na que mais precisa
     BarraProgresso.jsx      # Barra de progresso (atingimento da meta, usada em CardClasse)
     ClassePill.jsx          # Badge colorido por classe de ativo
     ThOrdenavel.jsx         # <th> clicável com seta de ordenação (props: campo, ordenacao, onOrdenar, tooltip)
@@ -98,7 +102,8 @@ src/
       *.test.js
     CarteiraContext.jsx     # Estado global (Context API) — única fonte de verdade
     CarteiraContext.test.jsx # Integração: brapi.dev/CoinGecko mockados via MSW
-    calculos.js             # Cálculos puros (sem UI): rebalanceamento, déficit, % meta/atual
+    calculos.js             # Cálculos puros (sem UI): rebalanceamento, déficit, % meta/atual,
+                            #   casasQuantidade (cripto: 8 casas; resto: inteiro), projetarPatrimonio
     calculos.test.js
     proventos.js            # Puro: normaliza resposta brapi de dividendos, cruza com quantidade, monta resumo
     proventos.test.js
@@ -108,16 +113,18 @@ src/
     formato.js              # formatarMoeda, formatarPercentual, formatarQuantidade, etc.
     formato.test.js
     coresClasse.js          # Mapeamento classe de ativo -> variável CSS de cor (CORES_CLASSE)
-    useOrdenacao.js         # Hook: useOrdenacao(campo, dir) + aplicarOrdenacao(lista, ordenacao)
+    useOrdenacao.js         # Hook: useOrdenacao(campo, dir) → { ordenacao, alternarOrdem, definirOrdem } + aplicarOrdenacao
     useOrdenacao.test.js
+    useLarguraElemento.js   # Hook: largura real do contêiner (ResizeObserver) — gráficos SVG se desenham 1:1 no celular, sem rolagem lateral
     useToast.js             # Hook de toast local por tela (usado em Rebalanceamento.jsx e Cotacoes.jsx)
 
   styles/
     tokens.css              # Variáveis CSS (cores, espaçamento, tipografia) — tema escuro fixo
     layout.css               # Reset e layout base (app-shell, sidebar, content-area)
-    fonts.css                 # @font-face
-    graficos.css               # Estilos específicos de GraficoPizza/GraficoBarras
+    fonts.css                 # @font-face das fontes embutidas (src/assets/fonts, OFL 1.1)
+    graficos.css               # Gráfico principal, lista "Onde falta mais", legendas
     components.css              # Estilos de todos os componentes (tabela, modal, toast, badge, etc.)
+    responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); importado por último
 
   test/
     supabaseFalso.js        # Cliente Supabase em memória (tabela, Realtime, auth) para os testes
@@ -242,9 +249,15 @@ Authorization: Bearer {token}
   botão "Buscar todos" que itera sequencialmente com pequeno intervalo entre chamadas — mesmo
   par de controles de `Cotacoes.jsx` (botão por linha + "Atualizar todos" com progresso local).
 - Cache em `localStorage` (`carteira:proventos`, `{ buscadoEm, porAtivo }`) com TTL de 12h
-  (`TTL_PROVENTOS_MS` em `lib/proventos.js`) — usado só pela busca automática de fundo
-  (`atualizarProventos()`, roda uma vez ao montar o Provider se o cache expirou); os botões
-  manuais (por linha ou "Buscar todos") sempre buscam, ignorando o TTL.
+  (`TTL_PROVENTOS_MS` em `lib/proventos.js`) — respeitado só por `atualizarProventos()` sem
+  `forcar`, que hoje nada chama sozinho; os botões manuais (por linha ou "Buscar todos")
+  sempre buscam, ignorando o TTL.
+- **Nenhuma busca automática** (cotações e proventos): o app não chama brapi nem CoinGecko ao
+  abrir nem por intervalo — só pelos botões. Antes havia polling de cotações a cada 15 min
+  (34 ativos B3 ≈ 3.200 chamadas/dia com o app aberto), que esgota a cota do plano gratuito.
+- Erros da brapi trazem o motivo do corpo da resposta (`erroBrapi` em `CarteiraContext.jsx`:
+  `"HTTP 401: Token de autenticação inválido ou inativo"`), mostrado no badge de status da tela
+  (no celular não há tooltip) e no `title` do botão ↻ da linha.
 - `statusProventos.erro`, quando a busca em massa tem falhas, inclui a contagem e um exemplo
   real (`"N/M ativo(s) com erro — ex: CODIGO: HTTP 402"`) para facilitar diagnóstico — antes só
   mostrava a contagem agregada, escondendo o motivo real do erro.
@@ -278,6 +291,13 @@ Resposta: json[id].brl
 
 ## Padrões de código — convenções a respeitar
 
+**Tabelas responsivas (≤ 600px viram cards)**
+`<table className="tabela tabela--cards">`; `td.codigo-ativo` + `td.cel-classe` formam o título do card;
+cada valor leva `data-label="Rótulo"`; `col-sec` some no celular; `cel-acoes` = linha de botões;
+`cel-larga` = largura total. Tabela ordenável ganha `<OrdenarMobile>` acima dela.
+Acima de 600px, `.tabela-wrap` rola dentro do painel (altura máx. da tela) para o cabeçalho ficar fixo.
+No Rebalanceamento, 601–1440px escondem `% Atual`/`% Meta` (`.col-media`) e ≤ 900px também `Cotação`/`Qtd.`.
+
 **Colunas ordenáveis**
 Todo `<th>` que deve ser ordenável usa `ThOrdenavel` com prop `tooltip` para colunas técnicas:
 ```jsx
@@ -290,7 +310,7 @@ const th = (campo, label, className = "", tooltip) => (
 
 **Formatação de números**
 - Moeda: `formatarMoeda(valor)` → "R$ 1.234,56"
-- Percentual: `formatarPercentual(valor)` — valor em decimal (0.3 → "30.00%")
+- Percentual: `formatarPercentual(valor)` — valor em decimal, vírgula pt-BR (0.3 → "30,00%")
 - Quantidade de ativos: `formatarQuantidade(valor)` — decimais adaptativos por magnitude
 - Número genérico: `formatarNumero(valor, casasDecimais)`
 
@@ -336,7 +356,7 @@ O modal manual de compra/venda **não** congela o plano (é operação avulsa).
 
 ## Testes
 
-211 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
+220 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
 sempre ao lado do arquivo testado (`Foo.jsx` → `Foo.test.jsx`), exceto os E2E, que ficam
 em `e2e/` na raiz.
 
@@ -351,10 +371,8 @@ em `e2e/` na raiz.
 - `storage.js`: mocka `Storage.prototype.setItem/getItem` para simular quota
   excedida e JSON corrompido.
 - `CarteiraContext.jsx`: MSW (`msw/node`) mocka brapi.dev e CoinGecko — nenhuma chamada
-  de rede real. Importante: `atualizarCotacoes` (lote, chamado automaticamente no mount)
-  checa o token **antes** de filtrar os ativos, então com `brapiToken` vazio (padrão em
-  todo teste que não o define via `setBrapiToken`) o efeito de mount sempre aborta cedo
-  — os testes não precisam se preocupar com esse fetch automático correndo em paralelo.
+  de rede real. O Provider não busca nada ao montar — há um teste que garante zero
+  chamadas ao abrir mesmo com token e ativos B3/cripto salvos.
 - Componentes: `ThOrdenavel`, `Toggle`, `useOrdenacao`/`aplicarOrdenacao`, o padrão de
   confirmação dupla (via `Historico.jsx`) e o modal de compra/venda (via
   `Rebalanceamento.jsx`, incluindo a validação de venda acima do estoque).
@@ -363,11 +381,9 @@ em `e2e/` na raiz.
 - `atualizarProventoUnico`/`atualizarProventos` em `CarteiraContext.test.jsx`: MSW cobre busca
   individual por Ação e por FII, a busca sequencial de todos os ativos elegíveis (ignora
   Criptomoedas, acumula erro de um símbolo sem interromper os demais) e o TTL do cache (não
-  repete fetch sem `forcar`). Igual às cotações, o efeito de mount aborta cedo sem token.
-- `Proventos.test.jsx`: semeia `carteira:proventos` já "fresco" (`buscadoEm` = agora,
-  dentro do TTL) para não depender de rede no mount — só o fetch de cotações
-  (`atualizarCotacoes`, que roda sempre no mount quando há token, sem TTL) precisa de um
-  handler MSW catch-all. Como a tela agora tem duas `<table>` (ativos + eventos), os testes
+  repete fetch sem `forcar`).
+- `Proventos.test.jsx`: semeia `carteira:proventos` já "fresco" (`buscadoEm` = agora) e
+  mantém um handler MSW catch-all de cotações por segurança. Como a tela agora tem duas `<table>` (ativos + eventos), os testes
   escopam consultas com `within(screen.getAllByRole("table")[0|1])` em vez de `getByText` cru,
   já que o mesmo código de ativo aparece em ambas. Comparações de valor em R$ usam regex
   tolerante a espaço indivisível (NBSP) do `Intl.NumberFormat`, com os caracteres especiais de
@@ -455,3 +471,12 @@ em `e2e/` na raiz.
   sequencial — mesmo padrão de controle de `Cotacoes.jsx` — para tornar esse tipo de falha visível
   e diagnosticável ativo a ativo, em vez de só um contador agregado de erro. Causa raiz do HTTP de
   erro ainda não diagnosticada (ver Backlog e Problemas conhecidos)
+- Tela **Projeção patrimonial** (`/projecao`) + `projetarPatrimonio` (taxa anual efetiva, aportes no fim do mês),
+  quantidade fracionada para cripto no Rebalanceamento (`casasQuantidade`), e refatoração responsiva:
+  barra inferior + "Mais" no celular, tabelas em cards ≤ 600px, cabeçalho fixo nas tabelas, Rebalanceamento
+  cabendo em 1280px (janela Tauri padrão). Mantido de propósito: sem token brapi, o lote de cotações
+  (B3 e cripto) continua bloqueado, como já testado em `CarteiraContext.test.jsx`
+- Polimento visual (frontend-design + unslop): fontes Fraunces/Inter/JetBrains Mono embutidas (antes caíam
+  em Georgia/Segoe), porcentagens com vírgula, rótulos em sentence case (sem CAIXA ALTA), pesos até 600,
+  sem gradiente/halo/sombra escura, "positivo" (#4cc38a) distinto do acento, títulos "Metas por classe/ativo",
+  Dashboard com gráfico principal (traço da meta = assinatura visual) + "Onde falta mais"; pizzas removidas

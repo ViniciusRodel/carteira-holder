@@ -4,16 +4,24 @@ import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
 import Toggle from "../components/Toggle";
+import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarNumero, formatarQuantidade, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
 import { useToast } from "../lib/useToast";
+import { casasQuantidade } from "../lib/calculos";
 
 const MODAL_VAZIO = { aberto: false, ativo: null, tipo: "comprar", qtd: "" };
+const COLUNAS_MOBILE = [
+  { campo: "valorAportar", label: "Valor a aportar" },
+  { campo: "pctDiferenca", label: "% Dif. da meta" },
+  { campo: "valorInvestido", label: "Investido" },
+  { campo: "codigo", label: "Código" },
+];
 
 export default function Rebalanceamento() {
   const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, total, atualizarAtivo, adicionarHistorico } = useCarteira();
   const [classeFiltro, setClasseFiltro] = useState("Todos");
   const [modal, setModal] = useState(MODAL_VAZIO);
-  const { ordenacao, alternarOrdem } = useOrdenacao("valorAportar", "desc");
+  const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao("valorAportar", "desc");
   const { toasts, add: addToast } = useToast();
 
   // Plano de aporte "congelado": enquanto null, a tabela acompanha o cálculo ao
@@ -96,8 +104,8 @@ export default function Rebalanceamento() {
   }
 
   function confirmarModal() {
-    const qtd = parseInt(modal.qtd, 10);
-    if (!qtd || qtd <= 0) return;
+    const qtd = parseFloat(modal.qtd); // cripto aceita fração (casasQuantidade)
+    if (!(qtd > 0)) return;
     const { ativo, tipo } = modal;
     if (tipo === "vender" && qtd > ativo.quantidade) return;
     const novaQtd =
@@ -128,17 +136,19 @@ export default function Rebalanceamento() {
       <header className="page-header">
         <h1 className="page-title">Rebalanceamento</h1>
         <p className="page-subtitle">
-          Informe o valor do aporte. A planilha sugere quanto comprar de cada ativo para se aproximar da meta.
+          Digite o valor do aporte e veja quanto comprar de cada ativo para chegar mais perto da meta
         </p>
       </header>
 
       <div className="painel rebal-config">
         <div className="campo-form" style={{ minWidth: 220 }}>
-          <label>Valor do aporte (R$)</label>
+          <label htmlFor="rebal-aporte">Valor do aporte (R$)</label>
           <div className="rebal-aporte-linha">
             <input
+              id="rebal-aporte"
               type="number"
               step="0.01"
+              inputMode="decimal"
               className="input-base input-aporte num"
               value={aporte}
               onChange={(e) => handleAporte(parseFloat(e.target.value) || 0)}
@@ -184,17 +194,18 @@ export default function Rebalanceamento() {
       </div>
 
       <div className="painel">
+        <OrdenarMobile colunas={COLUNAS_MOBILE} ordenacao={ordenacao} onDefinir={definirOrdem} />
         <div className="tabela-wrap tabela-wrap--rebal">
-          <table className="tabela tabela--rebal">
+          <table className="tabela tabela--rebal tabela--cards">
             <thead>
               <tr>
                 {th("codigo", "Código")}
                 {th("classe", "Classe")}
-                {th("cotacao", "Cotação", "alinhar-direita")}
-                {th("quantidade", "Qtd.", "alinhar-direita")}
+                {th("cotacao", "Cotação", "alinhar-direita col-sec")}
+                {th("quantidade", "Qtd.", "alinhar-direita col-sec")}
                 {th("valorInvestido", "Investido", "alinhar-direita")}
-                {th("pctAtual", "% Atual", "alinhar-direita", "Percentual atual do ativo na carteira total")}
-                {th("pctMeta", "% Meta", "alinhar-direita", "Percentual alvo do ativo na carteira total (nota × meta da classe)")}
+                {th("pctAtual", "% Atual", "alinhar-direita col-media", "Percentual atual do ativo na carteira total")}
+                {th("pctMeta", "% Meta", "alinhar-direita col-media", "Percentual alvo do ativo na carteira total (nota × meta da classe)")}
                 {th("pctDiferenca", "% Dif.", "alinhar-direita", "Diferença entre % atual e % meta. Negativo = abaixo da meta (precisa comprar)")}
                 <th className="alinhar-centro">Incluir?</th>
                 {th("qtdComprar", "Qtd. sug.", "alinhar-direita", "Quantidade sugerida com base na proporção do déficit de cada ativo no aporte")}
@@ -208,30 +219,30 @@ export default function Rebalanceamento() {
                 return (
                   <tr key={r.codigo} data-codigo={r.codigo} style={{ opacity: incluido ? 1 : 0.45 }}>
                     <td className="codigo-ativo">{r.codigo}</td>
-                    <td><ClassePill classe={r.classe} /></td>
-                    <td className="alinhar-direita num">{formatarNumero(r.cotacao, 2)}</td>
-                    <td className="alinhar-direita num">{formatarQuantidade(r.quantidade)}</td>
-                    <td className="alinhar-direita num">{formatarMoeda(r.valorInvestido)}</td>
-                    <td className="alinhar-direita num">{formatarPercentual(r.pctAtual)}</td>
-                    <td className="alinhar-direita num">{formatarPercentual(r.pctMeta)}</td>
-                    <td className={`alinhar-direita num ${r.pctDiferenca < 0 ? "negativo" : "positivo"}`}>
+                    <td className="cel-classe"><ClassePill classe={r.classe} /></td>
+                    <td className="alinhar-direita num col-sec">{formatarNumero(r.cotacao, 2)}</td>
+                    <td className="alinhar-direita num col-sec">{formatarQuantidade(r.quantidade)}</td>
+                    <td className="alinhar-direita num" data-label="Investido">{formatarMoeda(r.valorInvestido)}</td>
+                    <td className="alinhar-direita num col-sec col-media">{formatarPercentual(r.pctAtual)}</td>
+                    <td className="alinhar-direita num col-sec col-media">{formatarPercentual(r.pctMeta)}</td>
+                    <td className={`alinhar-direita num ${r.pctDiferenca < 0 ? "negativo" : "positivo"}`} data-label="% Dif. da meta">
                       {formatarPercentualComSinal(r.pctDiferenca)}
                     </td>
-                    <td className="alinhar-centro">
+                    <td className="alinhar-centro" data-label="Incluir">
                       <Toggle
                         ligado={incluido}
                         onChange={() => alternarExclusao(r.codigo)}
                         ariaLabel={`Incluir ${r.codigo} no cálculo`}
                       />
                     </td>
-                    <td className="alinhar-direita num">
+                    <td className="alinhar-direita num" data-label="Qtd. sugerida">
                       {r.qtdComprar > 0
-                        ? formatarNumero(r.qtdComprar, 0)
+                        ? formatarQuantidade(r.qtdComprar)
                         : r.valorAportar > 0
                         ? <span style={{ color: "var(--text-tertiary)", fontSize: 11 }}>{"< 1 und."}</span>
                         : "—"}
                     </td>
-                    <td className="alinhar-direita num">
+                    <td className="alinhar-direita num" data-label="Valor da compra">
                       {r.vlrCompra > 0 ? (
                         <strong style={{ color: "var(--accent)" }}>{formatarMoeda(r.vlrCompra)}</strong>
                       ) : r.valorAportar > 0 ? (
@@ -240,11 +251,12 @@ export default function Rebalanceamento() {
                         </span>
                       ) : "—"}
                     </td>
-                    <td className="alinhar-centro col-sticky-right">
+                    <td className="alinhar-centro col-sticky-right cel-acoes">
                       <div className="rebal-op-botoes">
                         <button
                           className="rebal-op-btn rebal-op-btn--manual"
                           title="Lançar operação manualmente"
+                          aria-label={`Lançar compra ou venda de ${r.codigo}`}
                           onClick={() => abrirModal(r)}
                         >
                           <IconeOperacao />
@@ -258,6 +270,7 @@ export default function Rebalanceamento() {
                               ? `Comprar ${r.qtdComprar} und. — ${formatarMoeda(r.vlrCompra)}`
                               : "Aporte insuficiente para 1 unidade"
                           }
+                          aria-label={r.qtdComprar > 0 ? `Comprar ${formatarQuantidade(r.qtdComprar)} de ${r.codigo}` : `Aporte insuficiente para comprar ${r.codigo}`}
                           onClick={() => comprarSugerido(r)}
                           disabled={r.qtdComprar <= 0 || executados.has(r.codigo)}
                         >
@@ -271,11 +284,15 @@ export default function Rebalanceamento() {
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={4}>TOTAL ({classeFiltro})</td>
+                <td colSpan={2}>TOTAL ({classeFiltro})</td>
+                <td className="col-sec" />
+                <td className="col-sec" />
                 <td className="alinhar-direita num">
                   {formatarMoeda(filtrados.reduce((a, r) => a + r.valorInvestido, 0))}
                 </td>
-                <td colSpan={4} />
+                <td className="col-media" />
+                <td className="col-media" />
+                <td colSpan={2} />
                 <td className="alinhar-direita num" />
                 <td className="alinhar-direita num">
                   {formatarMoeda(filtrados.reduce((a, r) => a + r.vlrCompra, 0))}
@@ -314,6 +331,8 @@ export default function Rebalanceamento() {
 
 function ModalOperacao({ ativo, tipo, qtd, onTipo, onQtd, onConfirmar, onFechar }) {
   const isVenda = tipo === "vender";
+  const fracionado = casasQuantidade(ativo.classe) > 0;
+  const qtdNum = parseFloat(qtd);
 
   function handleKeyDown(e) {
     if (e.key === "Enter") onConfirmar();
@@ -345,31 +364,35 @@ function ModalOperacao({ ativo, tipo, qtd, onTipo, onQtd, onConfirmar, onFechar 
           </div>
 
           <div className="campo-form" style={{ marginTop: 20 }}>
-            <label>Quantidade</label>
+            <label htmlFor="modal-qtd">Quantidade</label>
             <input
+              id="modal-qtd"
               type="number"
-              min="1"
-              step="1"
+              min={fracionado ? "0" : "1"}
+              step={fracionado ? "any" : "1"}
+              inputMode={fracionado ? "decimal" : "numeric"}
               className="input-base num"
               value={qtd}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v === "" || (Number.isInteger(+v) && +v > 0)) onQtd(v);
+                // cripto: aceita "0" no meio da digitação de "0,001"; o botão só libera com valor > 0
+                const valido = fracionado ? +v >= 0 : Number.isInteger(+v) && +v > 0;
+                if (v === "" || valido) onQtd(v);
               }}
               placeholder="0"
               autoFocus
             />
-            {isVenda && qtd > ativo.quantidade && (
+            {isVenda && qtdNum > ativo.quantidade && (
               <span style={{ fontSize: 11, color: "#e05555", marginTop: 4, display: "block" }}>
-                Você possui apenas {formatarNumero(ativo.quantidade, 0)} unidade(s)
+                Você possui apenas {formatarQuantidade(ativo.quantidade)} unidade(s)
               </span>
             )}
           </div>
 
-          {ativo.cotacao > 0 && qtd > 0 && (
+          {ativo.cotacao > 0 && qtdNum > 0 && (
             <div className="modal-preview">
               {isVenda ? "Venda" : "Compra"} estimada:{" "}
-              <strong>{formatarMoeda(parseInt(qtd, 10) * ativo.cotacao)}</strong>
+              <strong>{formatarMoeda(qtdNum * ativo.cotacao)}</strong>
             </div>
           )}
         </div>
@@ -379,7 +402,7 @@ function ModalOperacao({ ativo, tipo, qtd, onTipo, onQtd, onConfirmar, onFechar 
           <button
             className={`botao ${isVenda ? "botao-perigo-solid" : "botao-primario"}`}
             onClick={onConfirmar}
-            disabled={!qtd || parseInt(qtd, 10) <= 0 || (isVenda && qtd > ativo.quantidade)}
+            disabled={!(qtdNum > 0) || (isVenda && qtdNum > ativo.quantidade)}
           >
             {isVenda ? "Vender" : "Comprar"}
           </button>

@@ -23,14 +23,17 @@ export function formatarMoeda(valor) {
 
 export function formatarPercentual(valor, casasDecimais = 2) {
   if (valor === null || valor === undefined || Number.isNaN(valor)) return "—";
-  return `${(valor * 100).toFixed(casasDecimais)}%`;
+  return `${virgula((valor * 100).toFixed(casasDecimais))}%`;
 }
+
+// Porcentagem com vírgula decimal, igual à moeda pt-BR ("26,33%", não "26.33%")
+const virgula = (texto) => texto.replace(".", ",");
 
 export function formatarPercentualComSinal(valor, casasDecimais = 2) {
   if (valor === null || valor === undefined || Number.isNaN(valor)) return "—";
   const pct = valor * 100;
   const sinal = pct > 0 ? "+" : "";
-  return `${sinal}${pct.toFixed(casasDecimais)}%`;
+  return `${sinal}${virgula(pct.toFixed(casasDecimais))}%`;
 }
 
 export function formatarQuantidade(valor) {
