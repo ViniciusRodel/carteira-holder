@@ -27,13 +27,13 @@ describe("formatarMoeda", () => {
 });
 
 describe("formatarPercentual", () => {
-  it("converte decimal para percentual com 2 casas por padrão", () => {
-    expect(formatarPercentual(0.3)).toBe("30.00%");
+  it("converte decimal para percentual com 2 casas por padrão, com vírgula decimal (pt-BR, igual à moeda)", () => {
+    expect(formatarPercentual(0.3)).toBe("30,00%");
   });
 
   it("respeita o número de casas decimais informado", () => {
     expect(formatarPercentual(0.3333, 0)).toBe("33%");
-    expect(formatarPercentual(0.3333, 4)).toBe("33.3300%");
+    expect(formatarPercentual(0.3333, 4)).toBe("33,3300%");
   });
 
   it('retorna "—" para valores ausentes ou inválidos', () => {
@@ -44,15 +44,15 @@ describe("formatarPercentual", () => {
 
 describe("formatarPercentualComSinal", () => {
   it("prefixa positivos com +", () => {
-    expect(formatarPercentualComSinal(0.05)).toBe("+5.00%");
+    expect(formatarPercentualComSinal(0.05)).toBe("+5,00%");
   });
 
   it("não prefixa negativos (o sinal de menos já vem do número)", () => {
-    expect(formatarPercentualComSinal(-0.05)).toBe("-5.00%");
+    expect(formatarPercentualComSinal(-0.05)).toBe("-5,00%");
   });
 
   it("não prefixa zero", () => {
-    expect(formatarPercentualComSinal(0)).toBe("0.00%");
+    expect(formatarPercentualComSinal(0)).toBe("0,00%");
   });
 });
 

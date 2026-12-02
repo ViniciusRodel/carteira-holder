@@ -72,12 +72,10 @@ export default function MetaAtivos() {
   return (
     <div>
       <header className="page-header">
-        <h1 className="page-title">Carteira Meta — Ativos</h1>
+        <h1 className="page-title">Metas por ativo</h1>
         <p className="page-subtitle">
-          Cadastre cada ativo com sua Nota (peso dentro da classe) e Preço Teto. % Classe e % Carteira são calculados
-          automaticamente. <strong>Preço teto é só referência</strong> — não entra em nenhum cálculo da carteira. A
-          cotação usada no Dashboard, Posição Atual e Rebalanceamento só muda na aba <strong>Cotações</strong> (ou
-          clicando na seta ao lado do preço teto abaixo para aplicar esse valor como cotação atual).
+          A nota define o peso de cada ativo dentro da classe; os percentuais são calculados a partir dela.
+          O preço teto é só referência e não entra nos cálculos. Para usá-lo como cotação, toque na seta ao lado dele.
         </p>
       </header>
 

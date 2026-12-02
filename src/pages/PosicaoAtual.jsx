@@ -33,7 +33,7 @@ export default function PosicaoAtual() {
       <header className="page-header">
         <h1 className="page-title">Posição Atual</h1>
         <p className="page-subtitle">
-          Informe a quantidade que você possui de cada ativo. A cotação vem da tela "Cotações".
+          Quantas unidades você tem de cada ativo. O preço vem da tela Cotações
         </p>
       </header>
 

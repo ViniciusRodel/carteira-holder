@@ -40,7 +40,7 @@ export default function Projecao() {
       <header className="page-header">
         <h1 className="page-title">Projeção patrimonial</h1>
         <p className="page-subtitle">
-          Simule a evolução do patrimônio com juros compostos e aportes mensais.
+          Quanto o patrimônio pode chegar com juros compostos e aportes mensais
         </p>
       </header>
 

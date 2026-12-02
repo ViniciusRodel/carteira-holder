@@ -2,7 +2,7 @@ import React from "react";
 import { useCarteira } from "../lib/CarteiraContext";
 import { corDaClasse } from "../lib/coresClasse";
 import { somaMetasClasse } from "../lib/calculos";
-import { formatarMoeda, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
+import { formatarMoeda, formatarNumero, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
 
 export default function MetaClasses() {
   const { classes, metasClasse, resumoClasses, atualizarMetaClasse, metasValidas } = useCarteira();
@@ -11,8 +11,8 @@ export default function MetaClasses() {
   return (
     <div>
       <header className="page-header">
-        <h1 className="page-title">Carteira Meta — Classes</h1>
-        <p className="page-subtitle">Defina o % objetivo de cada classe. A soma deve fechar em 100%.</p>
+        <h1 className="page-title">Metas por classe</h1>
+        <p className="page-subtitle">Quanto cada classe deve pesar na carteira. A soma precisa fechar em 100%.</p>
       </header>
 
       <div className="painel" style={{ marginBottom: 20 }}>
@@ -25,7 +25,7 @@ export default function MetaClasses() {
                   <span className="slider-classe-nome" style={{ color: cor }}>
                     {classe}
                   </span>
-                  <span className="num slider-classe-valor">{metasClasse[classe].toFixed(2)}%</span>
+                  <span className="num slider-classe-valor">{formatarNumero(metasClasse[classe], 2)}%</span>
                 </div>
                 <input
                   type="range"
@@ -45,7 +45,7 @@ export default function MetaClasses() {
           <div className="slider-classe-total">
             <span>Soma das metas</span>
             <span className={`badge-status ${metasValidas ? "badge-status--ok" : "badge-status--alerta"}`}>
-              {soma.toFixed(2)}% {metasValidas ? "— OK" : "— ajuste para 100%"}
+              {formatarNumero(soma, 2)}% {metasValidas ? "— OK" : "— ajuste para 100%"}
             </span>
           </div>
         </div>

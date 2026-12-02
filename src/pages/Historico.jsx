@@ -51,7 +51,7 @@ export default function Historico() {
     <div>
       <header className="page-header">
         <h1 className="page-title">Histórico</h1>
-        <p className="page-subtitle">Registro de todas as compras e vendas lançadas no app.</p>
+        <p className="page-subtitle">Compras e vendas lançadas no app</p>
       </header>
 
       <div className="kpi-linha">
@@ -85,7 +85,7 @@ export default function Historico() {
               onClick={handleLimpar}
               onBlur={() => setTimeout(() => setConfirmandoLimpar(false), 200)}
             >
-              {confirmandoLimpar ? "⚠ Confirmar limpeza" : "Limpar histórico"}
+              {confirmandoLimpar ? "Confirmar limpeza" : "Limpar histórico"}
             </button>
           )}
         </div>
