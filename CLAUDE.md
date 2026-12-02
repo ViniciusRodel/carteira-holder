@@ -439,6 +439,8 @@ em `e2e/` na raiz.
 - [ ] Tooltips nos ícones da sidebar (hover no mobile)
 - [ ] Alertas de desvio de meta (ex: quando classe está > 5% fora do alvo)
 - [x] Exportar carteira como CSV (tela Relatório)
+- [ ] Evolução analítica em 7 fases (preço médio, CDI/IPCA do BCB, snapshots, bandas/limite, FGC, Bazin, Bens e Direitos): `.claude/commands/evolucao-analitica.md` (local, `.claude/` é ignorado)
+- [ ] Dependem de dado de terceiro sem acesso aberto: `docs/backlog-dados-externos.md`
 - [ ] Relatório fase 2 (muda o schema): preço médio, data/fonte da cotação por ativo, CDI/IPCA/câmbio, setor — ver `.claude/commands/relatorio-carteira.md`
 - [ ] Modo claro (toggle)
 - [ ] Onboarding para novo usuário
