@@ -71,12 +71,14 @@ export default function Relatorio() {
       <Kpis r={r} />
       <Resumo frases={r.frases} />
       <Alocacao r={r} resumoClasses={resumoClasses} total={total} />
+      <Rentabilidade rent={r.rentabilidade} />
       <Concentracao r={r} />
       <PrecoTeto r={r} />
       <ProventosECambio r={r} />
       <ProximoAporte aporte={r.aporte} />
       <PosicaoCompleta r={r} />
       <HistoricoOperacoes historico={historico} />
+      <PosicaoACusto rent={r.rentabilidade} />
       <Metodologia />
     </div>
   );
@@ -175,6 +177,106 @@ function Alocacao({ r, resumoClasses, total }) {
         <GraficoBarras dados={resumoClasses} titulo="Peso de cada classe hoje e a meta" />
         <DistanciaMeta resumoClasses={resumoClasses} total={total} />
       </div>
+    </Secao>
+  );
+}
+
+function Rentabilidade({ rent }) {
+  if (rent.nComPrecoMedio === 0) {
+    return (
+      <Secao id="rel-rentabilidade" titulo="Rentabilidade">
+        <p className="relatorio-nota">
+          Nenhum ativo tem preço médio. Informe-o na tela Posição Atual (as compras registradas no Rebalanceamento já o
+          recalculam) para ver o resultado sobre o custo.
+        </p>
+      </Secao>
+    );
+  }
+  return (
+    <Secao id="rel-rentabilidade" titulo="Rentabilidade (sobre o preço médio)">
+      <div className="relatorio-kpis relatorio-kpis--secao">
+        <Kpi rotulo="Custo" valor={formatarMoeda(rent.custo)} detalhe={`${rent.nComPrecoMedio} ativos com preço médio`} />
+        <Kpi rotulo="Valor atual" valor={formatarMoeda(rent.valor)} />
+        <Kpi rotulo="Resultado não realizado" valor={formatarMoeda(rent.resultado)} detalhe={formatarPercentualComSinal(rent.resultadoPct, 1)} />
+        <Kpi
+          rotulo="Yield on cost"
+          valor={rent.yieldOnCost === null ? "—" : formatarPercentual(rent.yieldOnCost)}
+          detalhe="proventos do ano ÷ custo"
+        />
+      </div>
+      {rent.nSemPrecoMedio > 0 && (
+        <p className="relatorio-nota">{rent.nSemPrecoMedio} ativos com posição não têm preço médio e ficam fora desta conta.</p>
+      )}
+      <div className="tabela-wrap">
+        <table className="tabela tabela--cards" aria-label="Rentabilidade por classe">
+          <thead>
+            <tr>
+              <th>Classe</th>
+              <th className="alinhar-direita">Custo</th>
+              <th className="alinhar-direita">Valor atual</th>
+              <th className="alinhar-direita">Resultado</th>
+              <th className="alinhar-direita">Resultado (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rent.porClasse.map((c) => (
+              <tr key={c.classe}>
+                <td className="codigo-ativo"><ClassePill classe={c.classe} /></td>
+                <td className="alinhar-direita num" data-label="Custo">{formatarMoeda(c.custo)}</td>
+                <td className="alinhar-direita num" data-label="Valor atual">{formatarMoeda(c.valor)}</td>
+                <td className={`alinhar-direita num ${c.resultado < 0 ? "negativo" : "positivo"}`} data-label="Resultado">{formatarMoeda(c.resultado)}</td>
+                <td className="alinhar-direita num" data-label="Resultado (%)">{formatarPercentualComSinal(c.resultadoPct, 1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Secao>
+  );
+}
+
+function PosicaoACusto({ rent }) {
+  return (
+    <Secao id="rel-custo" titulo="Anexo C · Posição a custo (apoio a Bens e Direitos)">
+      <p className="relatorio-nota">
+        A declaração pede a posição de 31/12 pelo custo de aquisição. O app não guarda posição por data: gere este
+        relatório no último dia útil do ano. Ativos sem preço médio não aparecem; renda fixa usa o valor aplicado
+        informado como preço médio.
+      </p>
+      {rent.linhas.length === 0 ? (
+        <p className="relatorio-nota">Nenhum ativo com preço médio.</p>
+      ) : (
+        <div className="tabela-wrap">
+          <table className="tabela tabela--cards relatorio-tabela-densa" aria-label="Posição a custo">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Classe</th>
+                <th className="alinhar-direita">Quantidade</th>
+                <th className="alinhar-direita">Preço médio</th>
+                <th className="alinhar-direita">Custo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rent.linhas.map((l) => (
+                <tr key={l.codigo}>
+                  <td className="codigo-ativo">{l.codigo}</td>
+                  <td className="cel-classe"><ClassePill classe={l.classe} /></td>
+                  <td className="alinhar-direita num" data-label="Quantidade">{formatarQuantidade(l.quantidade)}</td>
+                  <td className="alinhar-direita num" data-label="Preço médio">{formatarMoeda(l.precoMedio)}</td>
+                  <td className="alinhar-direita num" data-label="Custo">{formatarMoeda(l.custo)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={4}>Total a custo</td>
+                <td className="alinhar-direita num">{formatarMoeda(rent.custo)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
     </Secao>
   );
 }
@@ -470,6 +572,9 @@ function HistoricoOperacoes({ historico }) {
 
 const FORMULAS = [
   ["Valor do ativo", "quantidade × cotação"],
+  ["Preço médio", "após cada compra: (qtd × PM + qtd comprada × cotação) ÷ qtd nova; venda não altera; editável na Posição Atual"],
+  ["Resultado não realizado", "valor atual − quantidade × preço médio (só ativos com preço médio)"],
+  ["Yield on cost", "proventos pagos no ano dos ativos com preço médio ÷ custo desses ativos"],
   ["% na carteira", "valor do ativo ÷ total investido"],
   ["% na classe", "valor do ativo ÷ valor da classe"],
   ["% meta do ativo", "meta da classe × nota do ativo ÷ soma das notas da classe"],
@@ -483,7 +588,7 @@ const FORMULAS = [
 ];
 
 const LIMITACOES = [
-  "Sem preço médio nem data de compra: o relatório não calcula rentabilidade, lucro/prejuízo, ganho de capital ou imposto.",
+  "Preço médio só é exato para compras registradas no app ou digitadas; sem data de compra, não há rentabilidade anualizada, ganho de capital realizado nem apuração de imposto.",
   "Sem série histórica de preços: não há volatilidade, correlação, drawdown nem índice de Sharpe.",
   "Sem benchmark (CDI, IPCA, Ibovespa, IFIX, S&P 500) e sem câmbio USD/BRL.",
   "A data da cotação não é guardada por ativo: o valor é a última cotação salva, buscada ou digitada.",

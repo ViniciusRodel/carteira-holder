@@ -9,6 +9,7 @@ import {
   calcularRebalanceamento,
   metasClasseValidas,
   percentualAtivoNaClasse,
+  resultadoAtivo,
   resumoPorClasse,
   somaMetasClasse,
 } from "./calculos";
@@ -68,6 +69,7 @@ export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = n
     pctClasse: percentualAtivoNaClasse(ativos, l),
     margemTeto: margemTeto(l),
     fonte: fonteCotacao(l),
+    ...resultadoAtivo(l),
   }));
   const total = soma(linhas.map((l) => l.valorInvestido));
   const comPosicao = linhas.filter((l) => l.valorInvestido > 0);
@@ -104,6 +106,7 @@ export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = n
   // Fração da carteira que precisaria mudar de classe para bater as metas: Σ|desvio| / 2
   const realocacao = soma(classes.map((c) => Math.abs(c.desvioPct))) / 2;
   const recebidos = somaProventos(proventos, (p) => p.status === "PAGO");
+  const comCusto = comPosicao.filter((l) => l.custo !== undefined);
 
   const relatorio = {
     total,
@@ -126,6 +129,7 @@ export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = n
       previstos: somaProventos(proventos, (p) => p.status === "PREVISTO"),
       yieldRecebido: total > 0 ? recebidos / total : null,
     },
+    rentabilidade: rentabilidade(comCusto, comPosicao.length, classes, proventos),
     aporte: {
       valor: aporte,
       compras,
@@ -136,6 +140,28 @@ export function montarRelatorio({ ativos, metasClasse, aporte = 0, excluidos = n
     historico,
   };
   return { ...relatorio, frases: frasesResumo(relatorio) };
+}
+
+/** Resultado não realizado sobre o preço médio, total e por classe; só ativos com preço médio. */
+function rentabilidade(comCusto, nComPosicao, classes, proventos) {
+  const somar = (lista) => {
+    const custo = soma(lista.map((l) => l.custo));
+    const valor = soma(lista.map((l) => l.valorInvestido));
+    return { custo, valor, resultado: valor - custo, resultadoPct: custo > 0 ? valor / custo - 1 : null };
+  };
+  const codigos = new Set(comCusto.map((l) => l.codigo));
+  const proventosComCusto = somaProventos(proventos, (p) => p.status === "PAGO" && codigos.has(p.codigo));
+  const total = somar(comCusto);
+  return {
+    ...total,
+    nComPrecoMedio: comCusto.length,
+    nSemPrecoMedio: nComPosicao - comCusto.length,
+    yieldOnCost: total.custo > 0 && proventos.length > 0 ? proventosComCusto / total.custo : null,
+    porClasse: classes
+      .map((c) => ({ classe: c.classe, ...somar(comCusto.filter((l) => l.classe === c.classe)) }))
+      .filter((c) => c.custo > 0),
+    linhas: [...comCusto].sort((a, b) => a.classe.localeCompare(b.classe) || a.codigo.localeCompare(b.codigo)),
+  };
 }
 
 /** Resumo em frases curtas, gerado por regra a partir dos números (sem IA, sem opinião). */
@@ -165,6 +191,12 @@ export function frasesResumo(r) {
       ? `${r.acimaDoTeto.length} ${r.acimaDoTeto.length === 1 ? "ativo está" : "ativos estão"} acima do preço-teto, somando ${formatarPercentual(r.pesoAcimaDoTeto, 1)} da carteira.`
       : "Nenhum ativo está acima do preço-teto."
   );
+  const rent = r.rentabilidade;
+  if (rent && rent.nComPrecoMedio > 0) {
+    frases.push(
+      `Nos ${rent.nComPrecoMedio} ativos com preço médio, o resultado não realizado é ${formatarMoeda(rent.resultado)} (${formatarPercentual(rent.resultadoPct, 1)} sobre o custo).`
+    );
+  }
   frases.push(
     `Para chegar exatamente às metas por classe, seria preciso realocar ${formatarPercentual(r.realocacao, 1)} da carteira (${formatarMoeda(r.realocacao * r.total)}).`
   );
@@ -213,6 +245,9 @@ export const COLUNAS_POSICAO = [
   { titulo: "Preço-teto (R$)", valor: (l) => l.precoTeto, num: true },
   { titulo: "Margem até o teto (%)", valor: (l) => pct(l.margemTeto), num: true },
   { titulo: "Fonte da cotação", valor: (l) => l.fonte },
+  { titulo: "Preço médio (R$)", valor: (l) => l.precoMedio ?? null, num: true },
+  { titulo: "Custo (R$)", valor: (l) => l.custo ?? null, num: true },
+  { titulo: "Resultado não realizado (R$)", valor: (l) => l.resultado ?? null, num: true },
 ];
 
 export function csvPosicao(relatorio) {

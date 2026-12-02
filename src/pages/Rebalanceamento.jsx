@@ -7,7 +7,7 @@ import Toggle from "../components/Toggle";
 import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarNumero, formatarQuantidade, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
 import { useToast } from "../lib/useToast";
-import { casasQuantidade } from "../lib/calculos";
+import { casasQuantidade, precoMedioAposCompra } from "../lib/calculos";
 
 const MODAL_VAZIO = { aberto: false, ativo: null, tipo: "comprar", qtd: "" };
 const COLUNAS_MOBILE = [
@@ -81,9 +81,11 @@ export default function Rebalanceamento() {
   function comprarSugerido(r) {
     if (r.qtdComprar <= 0 || executados.has(r.codigo)) return;
     congelarPlano();
-    const atual = ativos.find((a) => a.codigo === r.codigo);
-    const baseQtd = atual ? atual.quantidade : r.quantidade;
-    atualizarAtivo(r.codigo, { quantidade: baseQtd + r.qtdComprar });
+    const atual = ativos.find((a) => a.codigo === r.codigo) ?? r;
+    atualizarAtivo(r.codigo, {
+      quantidade: atual.quantidade + r.qtdComprar,
+      precoMedio: precoMedioAposCompra(atual.quantidade, atual.precoMedio, r.qtdComprar, r.cotacao),
+    });
     setAporte(Math.max(0, Math.round((aporte - r.vlrCompra) * 100) / 100));
     setExecutados((prev) => new Set(prev).add(r.codigo));
     addToast(`Comprado ${r.qtdComprar} × ${r.codigo} — ${formatarMoeda(r.vlrCompra)}`, "compra");
@@ -108,11 +110,13 @@ export default function Rebalanceamento() {
     if (!(qtd > 0)) return;
     const { ativo, tipo } = modal;
     if (tipo === "vender" && qtd > ativo.quantidade) return;
-    const novaQtd =
+    const atual = ativos.find((a) => a.codigo === ativo.codigo) ?? ativo;
+    atualizarAtivo(
+      ativo.codigo,
       tipo === "comprar"
-        ? ativo.quantidade + qtd
-        : ativo.quantidade - qtd;
-    atualizarAtivo(ativo.codigo, { quantidade: novaQtd });
+        ? { quantidade: atual.quantidade + qtd, precoMedio: precoMedioAposCompra(atual.quantidade, atual.precoMedio, qtd, ativo.cotacao) }
+        : { quantidade: atual.quantidade - qtd }
+    );
     const valorTotal = qtd * ativo.cotacao;
     const valor = formatarMoeda(valorTotal);
     if (tipo === "comprar") {

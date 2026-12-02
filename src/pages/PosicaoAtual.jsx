@@ -4,11 +4,13 @@ import { useOrdenacao, aplicarOrdenacao } from "../lib/useOrdenacao";
 import ClassePill from "../components/ClassePill";
 import ThOrdenavel from "../components/ThOrdenavel";
 import OrdenarMobile from "../components/OrdenarMobile";
-import { formatarMoeda, formatarNumero, formatarPercentual } from "../lib/formato";
+import { formatarMoeda, formatarNumero, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
+import { resultadoAtivo } from "../lib/calculos";
 
 const COLUNAS_MOBILE = [
   { campo: "valorInvestido", label: "Valor investido" },
   { campo: "pctAtualCarteira", label: "% da carteira" },
+  { campo: "resultadoPct", label: "Resultado (%)" },
   { campo: "quantidade", label: "Quantidade" },
   { campo: "codigo", label: "Código" },
 ];
@@ -18,7 +20,7 @@ export default function PosicaoAtual() {
   const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao(null, "desc");
 
   const ordenados = useMemo(
-    () => aplicarOrdenacao(posicaoAtual, ordenacao),
+    () => aplicarOrdenacao(posicaoAtual.map((a) => ({ ...a, ...resultadoAtivo(a) })), ordenacao),
     [posicaoAtual, ordenacao]
   );
 
@@ -33,7 +35,8 @@ export default function PosicaoAtual() {
       <header className="page-header">
         <h1 className="page-title">Posição Atual</h1>
         <p className="page-subtitle">
-          Quantas unidades você tem de cada ativo. O preço vem da tela Cotações
+          Quantas unidades você tem de cada ativo e quanto pagou em média. O preço vem da tela Cotações;
+          o preço médio é recalculado a cada compra registrada no Rebalanceamento
         </p>
       </header>
 
@@ -50,6 +53,8 @@ export default function PosicaoAtual() {
                 {th("valorInvestido", "Valor investido (R$)", "alinhar-direita")}
                 {th("pctAtualClasse", "% da classe", "alinhar-direita")}
                 {th("pctAtualCarteira", "% da carteira", "alinhar-direita")}
+                {th("precoMedio", "Preço médio (R$)", "alinhar-direita")}
+                {th("resultadoPct", "Resultado", "alinhar-direita")}
               </tr>
             </thead>
             <tbody>
@@ -76,6 +81,28 @@ export default function PosicaoAtual() {
                   <td className="alinhar-direita num" data-label="Valor investido">{formatarMoeda(a.valorInvestido)}</td>
                   <td className="alinhar-direita num col-sec">{formatarPercentual(a.pctAtualClasse)}</td>
                   <td className="alinhar-direita num" data-label="% da carteira">{formatarPercentual(a.pctAtualCarteira)}</td>
+                  <td className="alinhar-direita" data-label="Preço médio (R$)">
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      inputMode="decimal"
+                      aria-label={`Preço médio de ${a.codigo}`}
+                      className="input-tabela num"
+                      placeholder="—"
+                      value={a.precoMedio ?? ""}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        atualizarAtivo(a.codigo, { precoMedio: v > 0 ? v : null });
+                      }}
+                    />
+                  </td>
+                  <td
+                    className={`alinhar-direita num ${a.resultado < 0 ? "negativo" : a.resultado > 0 ? "positivo" : ""}`}
+                    data-label="Resultado"
+                  >
+                    {a.custo === undefined ? "—" : `${formatarMoeda(a.resultado)} (${formatarPercentualComSinal(a.resultadoPct, 1)})`}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -83,7 +110,7 @@ export default function PosicaoAtual() {
               <tr>
                 <td colSpan={4}>TOTAL INVESTIDO</td>
                 <td className="alinhar-direita num">{formatarMoeda(total)}</td>
-                <td colSpan={2} />
+                <td colSpan={4} />
               </tr>
             </tfoot>
           </table>

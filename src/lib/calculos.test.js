@@ -17,6 +17,8 @@ import {
   metasClasseValidas,
   casasQuantidade,
   projetarPatrimonio,
+  precoMedioAposCompra,
+  resultadoAtivo,
 } from "./calculos";
 
 function ativo(overrides = {}) {
@@ -347,5 +349,30 @@ describe("projetarPatrimonio", () => {
     const [ano1] = projetarPatrimonio(0, 12, 1000, 1);
     expect(ano1.patrimonio).toBeGreaterThan(12000);
     expect(ano1.patrimonio).toBeLessThan(12000 * 1.12);
+  });
+});
+
+describe("precoMedioAposCompra / resultadoAtivo", () => {
+  it("pondera o preço médio pela quantidade", () => {
+    // 10 a R$ 20 + 10 a R$ 30 = 20 a R$ 25
+    expect(precoMedioAposCompra(10, 20, 10, 30)).toBeCloseTo(25, 10);
+  });
+
+  it("primeira compra define o preço médio", () => {
+    expect(precoMedioAposCompra(0, null, 5, 12.5)).toBe(12.5);
+    expect(precoMedioAposCompra(0, 99, 5, 12.5)).toBe(12.5);
+  });
+
+  it("posição antiga sem preço médio continua sem preço médio", () => {
+    expect(precoMedioAposCompra(10, undefined, 5, 30)).toBeNull();
+  });
+
+  it("resultado não realizado sobre o custo, e null sem preço médio", () => {
+    const r = resultadoAtivo({ cotacao: 30, quantidade: 10, precoMedio: 25 });
+    expect(r.custo).toBeCloseTo(250, 10);
+    expect(r.resultado).toBeCloseTo(50, 10);
+    expect(r.resultadoPct).toBeCloseTo(0.2, 10);
+    expect(resultadoAtivo({ cotacao: 30, quantidade: 10 })).toBeNull();
+    expect(resultadoAtivo({ cotacao: 30, quantidade: 0, precoMedio: 25 })).toBeNull();
   });
 });

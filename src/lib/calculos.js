@@ -235,3 +235,21 @@ export function projetarPatrimonio(valorInicial, taxaAnualPct, aporteMensal, ano
   }
   return serie;
 }
+
+/**
+ * Preço médio depois de uma compra (média ponderada pela quantidade). Venda não muda o PM.
+ * Sem PM conhecido e com posição anterior, o novo PM também é desconhecido (null): não inventa custo.
+ */
+export function precoMedioAposCompra(qtdAntes, pmAntes, qtdCompra, preco) {
+  if (!(qtdAntes > 0)) return preco;
+  if (!(pmAntes > 0)) return null;
+  return (qtdAntes * pmAntes + qtdCompra * preco) / (qtdAntes + qtdCompra);
+}
+
+/** Custo e resultado não realizado de um ativo; null quando não há preço médio. */
+export function resultadoAtivo(ativo) {
+  if (!(ativo.precoMedio > 0) || !(ativo.quantidade > 0)) return null;
+  const custo = ativo.precoMedio * ativo.quantidade;
+  const resultado = valorInvestido(ativo) - custo;
+  return { custo, resultado, resultadoPct: resultado / custo };
+}

@@ -142,14 +142,43 @@ describe("CSV", () => {
   it("CSV da posição tem cabeçalho e uma linha por ativo, em %", () => {
     const linhas = csvPosicao(montarRelatorio({ ativos: ATIVOS, metasClasse: METAS })).split("\r\n");
     expect(linhas[0]).toBe(
-      "Código;Classe;Quantidade;Cotação (R$);Valor (R$);% na classe;% na carteira;% meta na carteira;Desvio (p.p.);Nota;Preço-teto (R$);Margem até o teto (%);Fonte da cotação"
+      "Código;Classe;Quantidade;Cotação (R$);Valor (R$);% na classe;% na carteira;% meta na carteira;Desvio (p.p.);Nota;Preço-teto (R$);Margem até o teto (%);Fonte da cotação;Preço médio (R$);Custo (R$);Resultado não realizado (R$)"
     );
     expect(linhas).toHaveLength(ATIVOS.length + 1);
-    expect(linhas[1]).toBe("ITUB3;Ações;20;30;600;100;60;50;10;1;25;20;brapi.dev");
+    expect(linhas[1]).toBe("ITUB3;Ações;20;30;600;100;60;50;10;1;25;20;brapi.dev;;;");
   });
 
   it("CSV do histórico", () => {
     const csv = csvHistorico([{ data: "2026-12-01T10:00:00.000Z", tipo: "compra", codigo: "ITUB3", classe: "Ações", quantidade: 2, cotacao: 30.5, valor: 61 }]);
     expect(csv.split("\r\n")[1]).toBe("2026-12-01T10:00:00.000Z;compra;ITUB3;Ações;2;30,5;61");
+  });
+});
+
+describe("rentabilidade sobre o preço médio", () => {
+  const comPm = ATIVOS.map((a) => (a.codigo === "ITUB3" ? { ...a, precoMedio: 25 } : a.codigo === "MXRF11" ? { ...a, precoMedio: 12.5 } : a));
+  const proventos = [{ codigo: "ITUB3", classe: "Ações", status: "PAGO", valorEstimado: 50 }];
+  const r = montarRelatorio({ ativos: comPm, metasClasse: METAS, proventos });
+
+  it("soma custo e resultado só dos ativos com preço médio", () => {
+    // ITUB3: custo 500, valor 600; MXRF11: custo 250, valor 200 → custo 750, valor 800
+    expect(r.rentabilidade.custo).toBeCloseTo(750, 10);
+    expect(r.rentabilidade.resultado).toBeCloseTo(50, 10);
+    expect(r.rentabilidade.resultadoPct).toBeCloseTo(50 / 750, 10);
+    expect(r.rentabilidade.nSemPrecoMedio).toBe(2);
+    expect(r.rentabilidade.porClasse.find((c) => c.classe === "FIIs").resultado).toBeCloseTo(-50, 10);
+  });
+
+  it("yield on cost usa só proventos de ativos com preço médio", () => {
+    expect(r.rentabilidade.yieldOnCost).toBeCloseTo(50 / 750, 10);
+  });
+
+  it("CSV traz preço médio, custo e resultado", () => {
+    expect(csvPosicao(r).split("\r\n")[1]).toMatch(/;brapi\.dev;25;500;100$/);
+  });
+
+  it("sem nenhum preço médio, não há resultado", () => {
+    const semPm = montarRelatorio({ ativos: ATIVOS, metasClasse: METAS });
+    expect(semPm.rentabilidade.nComPrecoMedio).toBe(0);
+    expect(semPm.rentabilidade.resultadoPct).toBeNull();
   });
 });
