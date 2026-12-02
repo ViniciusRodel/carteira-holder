@@ -6,6 +6,7 @@ import { fatorCdi } from "../lib/rendaFixa";
 import { formatarMoeda, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
 
 const dataBr = (iso) => iso.split("-").reverse().join("/");
+const diasAntes = (iso, dias) => new Date(new Date(`${iso}T12:00:00Z`).getTime() - dias * 86400000).toISOString().slice(0, 10);
 const ALTURA = 180;
 const MARGEM_ESQ = 8;
 const MARGEM_BASE = 22;
@@ -21,7 +22,9 @@ export default function EvolucaoPatrimonio({ snapshots, cdiCache = [] }) {
   async function compararComCdi() {
     setCdi({ carregando: true });
     try {
-      const serie = cdiCache[0]?.data <= resumo.desde ? cdiCache : await buscarSerieBcb(SERIE_CDI, resumo.desde);
+      // cache só serve se cobrir o período inteiro (começo e até poucos dias antes da última foto)
+      const cobre = cdiCache[0]?.data <= resumo.desde && cdiCache.at(-1)?.data >= diasAntes(resumo.ate, 5);
+      const serie = cobre ? cdiCache : await buscarSerieBcb(SERIE_CDI, resumo.desde);
       setCdi({ acumulado: fatorCdi(serie, resumo.desde, 100) - 1 });
     } catch (e) {
       setCdi({ erro: e.message || "Sem conexão" });

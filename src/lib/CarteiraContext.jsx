@@ -198,19 +198,16 @@ export function CarteiraProvider({ children }) {
     }
   }, []);
 
-  const historicoRef = useRef(historico);
-  useEffect(() => { historicoRef.current = historico; }, [historico]);
-
   // Foto do dia (chamada ao abrir o Dashboard). Nunca fotografa a carteira de exemplo: num aparelho novo
   // em modo nuvem ela aparece só para demonstração e não deve virar histórico nem ser gravada.
+  // Depende do estado (não de refs): o efeito do Dashboard roda antes do efeito que atualiza as refs
   const registrarSnapshotDoDia = useCallback(() => {
-    const atuais = ativosRef.current;
-    if (JSON.stringify(atuais) === JSON.stringify(ATIVOS_INICIAIS)) return;
-    const porClasse = Object.fromEntries(CLASSES.map((c) => [c, valorInvestidoPorClasse(atuais, c)]));
+    if (JSON.stringify(ativos) === JSON.stringify(ATIVOS_INICIAIS)) return;
+    const porClasse = Object.fromEntries(CLASSES.map((c) => [c, valorInvestidoPorClasse(ativos, c)]));
     setSnapshots((prev) =>
-      registrarSnapshot(prev, { agora: new Date(), total: valorTotalInvestido(atuais), porClasse, historico: historicoRef.current })
+      registrarSnapshot(prev, { agora: new Date(), total: valorTotalInvestido(ativos), porClasse, historico })
     );
-  }, []);
+  }, [ativos, historico]);
 
   const atualizarParametros = useCallback((patch) => setParametros((prev) => ({ ...prev, ...patch })), []);
 
@@ -246,6 +243,8 @@ export function CarteiraProvider({ children }) {
 
   const resetarParaExemplo = useCallback(() => {
     setHistorico([]);
+    setSnapshots([]); // fotos da carteira anterior virariam uma "valorização" falsa
+    setParametros(PARAMETROS_PADRAO);
     setAtivos(ATIVOS_INICIAIS);
     setMetasClasse(METAS_CLASSE_INICIAIS);
     setAporte(1000);

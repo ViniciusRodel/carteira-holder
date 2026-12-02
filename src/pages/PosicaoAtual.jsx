@@ -93,7 +93,8 @@ export default function PosicaoAtual() {
                       value={a.precoMedio ?? ""}
                       onChange={(e) => {
                         const v = parseFloat(e.target.value);
-                        atualizarAtivo(a.codigo, { precoMedio: v > 0 ? v : null });
+                        // guarda qualquer número (digitar "0,5" passa por "0"); resultadoAtivo ignora PM ≤ 0
+                        atualizarAtivo(a.codigo, { precoMedio: Number.isFinite(v) ? v : null });
                       }}
                     />
                   </td>

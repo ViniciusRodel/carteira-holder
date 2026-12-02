@@ -8,7 +8,7 @@ import { formatarMoeda, formatarPontos } from "../lib/formato";
 
 export default function Dashboard() {
   const { resumoClasses, total, resetarParaExemplo, parametros, snapshots, registrarSnapshotDoDia, indices } = useCarteira();
-  useEffect(() => registrarSnapshotDoDia(), [registrarSnapshotDoDia, total]);
+  useEffect(() => registrarSnapshotDoDia(), [registrarSnapshotDoDia]);
   const foraDaBanda = resumoClasses.filter((r) => Math.abs(r.pctAtual - r.pctMeta) > parametros.bandaPp / 100);
   const [confirmando, setConfirmando] = useState(false);
 
