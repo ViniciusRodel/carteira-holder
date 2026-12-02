@@ -1,6 +1,7 @@
 import React from "react";
 import { corDaClasse } from "../lib/coresClasse";
 import { formatarPercentual } from "../lib/formato";
+import { useLarguraElemento } from "../lib/useLarguraElemento";
 
 // Rótulos curtos e em até 2 linhas para caber sob cada barra
 const rotulo = (classe) => classe.replace("ETFs ", "ETF ").replace("Criptomoedas", "Cripto").split(" ");
@@ -11,7 +12,9 @@ const rotulo = (classe) => classe.replace("ETFs ", "ETF ").replace("Criptomoedas
  * SVG puro; os rótulos ficam dentro do SVG para escalar junto em telas estreitas.
  */
 export default function GraficoBarras({ dados, titulo }) {
-  const largura = 600;
+  // até 600 de largura desenha 1:1 (celular); acima disso escala o desenho de 600, como antes
+  const [refRolagem, medida] = useLarguraElemento(600);
+  const largura = Math.min(medida, 600);
   const alturaArea = 220;
   const topo = 16;
   const margemEsq = 40;
@@ -26,7 +29,7 @@ export default function GraficoBarras({ dados, titulo }) {
   return (
     <div className="grafico-barras-wrap grafico-principal">
       <p className="grafico-titulo">{titulo}</p>
-      <div className="grafico-rolagem" style={{ "--grafico-min-w": "420px" }}>
+      <div className="grafico-rolagem" ref={refRolagem}>
         <svg
           width="100%"
           viewBox={`0 0 ${largura} ${topo + alturaArea + 44}`}

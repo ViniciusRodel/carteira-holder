@@ -115,6 +115,7 @@ src/
     coresClasse.js          # Mapeamento classe de ativo -> variável CSS de cor (CORES_CLASSE)
     useOrdenacao.js         # Hook: useOrdenacao(campo, dir) → { ordenacao, alternarOrdem, definirOrdem } + aplicarOrdenacao
     useOrdenacao.test.js
+    useLarguraElemento.js   # Hook: largura real do contêiner (ResizeObserver) — gráficos SVG se desenham 1:1 no celular, sem rolagem lateral
     useToast.js             # Hook de toast local por tela (usado em Rebalanceamento.jsx e Cotacoes.jsx)
 
   styles/
@@ -248,9 +249,15 @@ Authorization: Bearer {token}
   botão "Buscar todos" que itera sequencialmente com pequeno intervalo entre chamadas — mesmo
   par de controles de `Cotacoes.jsx` (botão por linha + "Atualizar todos" com progresso local).
 - Cache em `localStorage` (`carteira:proventos`, `{ buscadoEm, porAtivo }`) com TTL de 12h
-  (`TTL_PROVENTOS_MS` em `lib/proventos.js`) — usado só pela busca automática de fundo
-  (`atualizarProventos()`, roda uma vez ao montar o Provider se o cache expirou); os botões
-  manuais (por linha ou "Buscar todos") sempre buscam, ignorando o TTL.
+  (`TTL_PROVENTOS_MS` em `lib/proventos.js`) — respeitado só por `atualizarProventos()` sem
+  `forcar`, que hoje nada chama sozinho; os botões manuais (por linha ou "Buscar todos")
+  sempre buscam, ignorando o TTL.
+- **Nenhuma busca automática** (cotações e proventos): o app não chama brapi nem CoinGecko ao
+  abrir nem por intervalo — só pelos botões. Antes havia polling de cotações a cada 15 min
+  (34 ativos B3 ≈ 3.200 chamadas/dia com o app aberto), que esgota a cota do plano gratuito.
+- Erros da brapi trazem o motivo do corpo da resposta (`erroBrapi` em `CarteiraContext.jsx`:
+  `"HTTP 401: Token de autenticação inválido ou inativo"`), mostrado no badge de status da tela
+  (no celular não há tooltip) e no `title` do botão ↻ da linha.
 - `statusProventos.erro`, quando a busca em massa tem falhas, inclui a contagem e um exemplo
   real (`"N/M ativo(s) com erro — ex: CODIGO: HTTP 402"`) para facilitar diagnóstico — antes só
   mostrava a contagem agregada, escondendo o motivo real do erro.
@@ -349,7 +356,7 @@ O modal manual de compra/venda **não** congela o plano (é operação avulsa).
 
 ## Testes
 
-211 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
+220 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
 sempre ao lado do arquivo testado (`Foo.jsx` → `Foo.test.jsx`), exceto os E2E, que ficam
 em `e2e/` na raiz.
 
@@ -364,10 +371,8 @@ em `e2e/` na raiz.
 - `storage.js`: mocka `Storage.prototype.setItem/getItem` para simular quota
   excedida e JSON corrompido.
 - `CarteiraContext.jsx`: MSW (`msw/node`) mocka brapi.dev e CoinGecko — nenhuma chamada
-  de rede real. Importante: `atualizarCotacoes` (lote, chamado automaticamente no mount)
-  checa o token **antes** de filtrar os ativos, então com `brapiToken` vazio (padrão em
-  todo teste que não o define via `setBrapiToken`) o efeito de mount sempre aborta cedo
-  — os testes não precisam se preocupar com esse fetch automático correndo em paralelo.
+  de rede real. O Provider não busca nada ao montar — há um teste que garante zero
+  chamadas ao abrir mesmo com token e ativos B3/cripto salvos.
 - Componentes: `ThOrdenavel`, `Toggle`, `useOrdenacao`/`aplicarOrdenacao`, o padrão de
   confirmação dupla (via `Historico.jsx`) e o modal de compra/venda (via
   `Rebalanceamento.jsx`, incluindo a validação de venda acima do estoque).
@@ -376,11 +381,9 @@ em `e2e/` na raiz.
 - `atualizarProventoUnico`/`atualizarProventos` em `CarteiraContext.test.jsx`: MSW cobre busca
   individual por Ação e por FII, a busca sequencial de todos os ativos elegíveis (ignora
   Criptomoedas, acumula erro de um símbolo sem interromper os demais) e o TTL do cache (não
-  repete fetch sem `forcar`). Igual às cotações, o efeito de mount aborta cedo sem token.
-- `Proventos.test.jsx`: semeia `carteira:proventos` já "fresco" (`buscadoEm` = agora,
-  dentro do TTL) para não depender de rede no mount — só o fetch de cotações
-  (`atualizarCotacoes`, que roda sempre no mount quando há token, sem TTL) precisa de um
-  handler MSW catch-all. Como a tela agora tem duas `<table>` (ativos + eventos), os testes
+  repete fetch sem `forcar`).
+- `Proventos.test.jsx`: semeia `carteira:proventos` já "fresco" (`buscadoEm` = agora) e
+  mantém um handler MSW catch-all de cotações por segurança. Como a tela agora tem duas `<table>` (ativos + eventos), os testes
   escopam consultas com `within(screen.getAllByRole("table")[0|1])` em vez de `getByText` cru,
   já que o mesmo código de ativo aparece em ambas. Comparações de valor em R$ usam regex
   tolerante a espaço indivisível (NBSP) do `Intl.NumberFormat`, com os caracteres especiais de

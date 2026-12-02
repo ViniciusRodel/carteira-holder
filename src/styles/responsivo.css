@@ -347,16 +347,15 @@ table.tabela .input-tabela {
   table.tabela--cards tfoot td:empty { display: none; }
 }
 
-/* ---------- Gráficos no celular: largura mínima legível, com rolagem lateral ---------- */
+/* ---------- Gráficos no celular: o SVG se desenha na largura real (useLarguraElemento), sem rolagem lateral ---------- */
 @media (max-width: 600px) {
   .grafico-barras-wrap {
     padding: 16px;
   }
-  .grafico-rolagem {
-    overflow-x: auto;
-  }
-  .grafico-rolagem svg {
-    min-width: var(--grafico-min-w, 560px);
+  /* abas quebram linha em vez de rolar para o lado */
+  .abas-linha {
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
   .grafico-proj text {
     font-size: 13px;

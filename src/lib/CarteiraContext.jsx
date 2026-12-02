@@ -36,6 +36,12 @@ function coingeckoId(codigo) {
   return COINGECKO_IDS[codigo.toUpperCase()] || codigo.toLowerCase();
 }
 
+// A brapi explica a falha no corpo (token inválido, cota do plano esgotada...) — sem isso só sobra o código HTTP
+async function erroBrapi(resp) {
+  const json = await resp.json().catch(() => null);
+  return json?.message ? `HTTP ${resp.status}: ${json.message}` : `HTTP ${resp.status}`;
+}
+
 export function CarteiraProvider({ children }) {
   const [ativos, setAtivos] = useState(() => storage.carregarAtivos(ATIVOS_INICIAIS));
   const [metasClasse, setMetasClasse] = useState(() => storage.carregarMetasClasse(METAS_CLASSE_INICIAIS));
@@ -128,7 +134,7 @@ export function CarteiraProvider({ children }) {
           `https://brapi.dev/api/v2/stocks/quote?symbols=${codigo}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        if (!resp.ok) return { ok: false, erro: `HTTP ${resp.status}` };
+        if (!resp.ok) return { ok: false, erro: await erroBrapi(resp) };
         const json = await resp.json();
         const item = json.results?.[0];
         const preco = item?.data?.regularMarketPrice ?? item?.regularMarketPrice;
@@ -244,7 +250,7 @@ export function CarteiraProvider({ children }) {
             const preco = item?.data?.regularMarketPrice ?? item?.regularMarketPrice;
             if (preco > 0) novas[ativo.codigo] = preco;
           } else {
-            erros.push(`${ativo.codigo}: HTTP ${resp.status}`);
+            erros.push(`${ativo.codigo}: ${await erroBrapi(resp)}`);
           }
         } catch (e) {
           erros.push(`${ativo.codigo}: ${e.message}`);
@@ -265,7 +271,7 @@ export function CarteiraProvider({ children }) {
       }
 
       const erro = erros.length > 0
-        ? `${atualizados} atualizados — ${erros.length} com erro`
+        ? `${atualizados} atualizados — ${erros.length} com erro (${erros[0]})`
         : null;
 
       setStatusCotacao({ atualizadoEm: new Date(), atualizando: false, atualizados, erro });
@@ -277,13 +283,7 @@ export function CarteiraProvider({ children }) {
       }));
     }
   }, []);
-
-  // Busca imediata ao abrir o app + intervalo de 15 minutos
-  useEffect(() => {
-    atualizarCotacoes();
-    const id = setInterval(atualizarCotacoes, 15 * 60 * 1000);
-    return () => clearInterval(id);
-  }, [atualizarCotacoes]);
+  // Sem busca automática: cada cotação B3 gasta uma chamada da cota da brapi, então só o usuário dispara.
 
   // --- Integração brapi.dev v2 — proventos (dividendos, JCP, rendimentos de FII) ---
   const cacheProventosRef = useRef(cacheProventos);
@@ -307,7 +307,7 @@ export function CarteiraProvider({ children }) {
         `https://brapi.dev/api/v2/${endpointPath}?symbols=${codigo}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      if (!resp.ok) return { ok: false, erro: `HTTP ${resp.status}` };
+      if (!resp.ok) return { ok: false, erro: await erroBrapi(resp) };
       const json = await resp.json();
       const item = json.results?.[0];
       const proventosAtivo = item ? mapearItem(codigo, item) : [];
@@ -325,8 +325,8 @@ export function CarteiraProvider({ children }) {
 
   // Busca sequencial de todos os ativos elegíveis (Ações, ETFs e FIIs — não
   // cripto), um de cada vez, com pequeno espaçamento entre chamadas — mesma
-  // estratégia de atualizarCotacoes para B3. Só dispara automaticamente
-  // quando o cache está ausente/expirado (TTL de 12h) ou quando forçado.
+  // estratégia de atualizarCotacoes para B3. Sem `forcar`, não busca se o cache
+  // ainda está dentro do TTL de 12h. Nada a chama sozinha: só o usuário dispara.
   const atualizarProventos = useCallback(async ({ forcar = false } = {}) => {
     const cacheAtual = cacheProventosRef.current;
     if (!forcar && cacheAtual.buscadoEm) {
@@ -368,12 +368,6 @@ export function CarteiraProvider({ children }) {
         : null,
     });
   }, [atualizarProventoUnico]);
-
-  // Busca ao abrir o app só se o cache estiver ausente/expirado (TTL de 12h) —
-  // sem intervalo automático, diferente de atualizarCotacoes.
-  useEffect(() => {
-    atualizarProventos();
-  }, [atualizarProventos]);
 
   // --- Derivados ---
   const total = useMemo(() => valorTotalInvestido(ativos), [ativos]);
