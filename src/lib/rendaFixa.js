@@ -7,7 +7,8 @@
  * valorAplicado, vencimento ("AAAA-MM-DD"), emissor, fgc (true/false sobrepõe a detecção pelo código).
  */
 
-export const INDEXADORES = { CDI: "% do CDI", PRE: "Prefixado (% a.a.)", IPCA: "IPCA + (% a.a.)" };
+// Rótulos curtos (cabem no select da tabela); a taxa é "% do CDI" para CDI e "% a.a." para pré e IPCA+
+export const INDEXADORES = { CDI: "CDI", PRE: "Pré", IPCA: "IPCA+" };
 
 // FGC: R$ 250 mil por CPF por instituição (conglomerado) e R$ 1 milhão a cada 4 anos (regulamento vigente em 2026-12)
 export const FGC_LIMITE_INSTITUICAO = 250000;

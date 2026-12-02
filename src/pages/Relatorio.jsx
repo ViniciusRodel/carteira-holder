@@ -4,6 +4,7 @@ import { useCarteira } from "../lib/CarteiraContext";
 import { montarRelatorio, csvPosicao, csvHistorico, CLASSES_DOLARIZADAS } from "../lib/relatorio";
 import GraficoBarras from "../components/GraficoBarras";
 import DistanciaMeta from "../components/DistanciaMeta";
+import EvolucaoPatrimonio from "../components/EvolucaoPatrimonio";
 import ClassePill from "../components/ClassePill";
 import { TabelaFgc, TabelaVencimentos } from "./RendaFixa";
 import { escadaVencimentos, exposicaoFgc, temCurva } from "../lib/rendaFixa";
@@ -30,7 +31,7 @@ function baixarCsv(nome, conteudo) {
 }
 
 export default function Relatorio() {
-  const { ativos, metasClasse, aporte, excluidos, proventos, historico, resumoClasses, total, parametros } = useCarteira();
+  const { ativos, metasClasse, aporte, excluidos, proventos, historico, resumoClasses, total, parametros, snapshots, indices } = useCarteira();
   const [geradoEm, setGeradoEm] = useState(() => new Date());
 
   const r = useMemo(
@@ -73,6 +74,11 @@ export default function Relatorio() {
       <Kpis r={r} />
       <Resumo frases={r.frases} />
       <Alocacao r={r} resumoClasses={resumoClasses} total={total} />
+      <Secao id="rel-evolucao" titulo="Evolução do patrimônio">
+        <div className="relatorio-graficos relatorio-graficos--um">
+          <EvolucaoPatrimonio snapshots={snapshots} cdiCache={indices.cdi} />
+        </div>
+      </Secao>
       <Rentabilidade rent={r.rentabilidade} />
       <Concentracao r={r} />
       <PrecoTeto r={r} />
@@ -615,7 +621,7 @@ const FORMULAS = [
 
 const LIMITACOES = [
   "Preço médio só é exato para compras registradas no app ou digitadas; sem data de compra, não há rentabilidade anualizada, ganho de capital realizado nem apuração de imposto.",
-  "Sem série histórica de preços: não há volatilidade, correlação, drawdown nem índice de Sharpe.",
+  "Sem série histórica de preços: não há volatilidade, correlação, drawdown nem índice de Sharpe. A evolução do patrimônio só existe a partir da primeira foto diária (ao abrir o Dashboard).",
   "Sem benchmark (CDI, IPCA, Ibovespa, IFIX, S&P 500) e sem câmbio USD/BRL.",
   "A data da cotação não é guardada por ativo: o valor é a última cotação salva, buscada ou digitada.",
   "Renda fixa sem indexador tem o saldo digitado; com indexador, é o valor bruto na curva (sem IR, sem marcação a mercado; IPCA sem pró-rata do mês corrente).",

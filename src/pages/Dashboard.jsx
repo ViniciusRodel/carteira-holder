@@ -1,12 +1,14 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useCarteira } from "../lib/CarteiraContext";
 import CardClasse from "../components/CardClasse";
 import GraficoBarras from "../components/GraficoBarras";
 import DistanciaMeta from "../components/DistanciaMeta";
+import EvolucaoPatrimonio from "../components/EvolucaoPatrimonio";
 import { formatarMoeda, formatarPontos } from "../lib/formato";
 
 export default function Dashboard() {
-  const { resumoClasses, total, resetarParaExemplo, parametros } = useCarteira();
+  const { resumoClasses, total, resetarParaExemplo, parametros, snapshots, registrarSnapshotDoDia, indices } = useCarteira();
+  useEffect(() => registrarSnapshotDoDia(), [registrarSnapshotDoDia, total]);
   const foraDaBanda = resumoClasses.filter((r) => Math.abs(r.pctAtual - r.pctMeta) > parametros.bandaPp / 100);
   const [confirmando, setConfirmando] = useState(false);
 
@@ -63,6 +65,10 @@ export default function Dashboard() {
       <div className="graficos-grid">
         <GraficoBarras dados={resumoClasses} titulo="Peso de cada classe hoje e a meta" />
         <DistanciaMeta resumoClasses={resumoClasses} total={total} />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <EvolucaoPatrimonio snapshots={snapshots} cdiCache={indices.cdi} />
       </div>
     </div>
   );

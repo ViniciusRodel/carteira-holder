@@ -3,8 +3,10 @@ import { ATIVOS_INICIAIS, METAS_CLASSE_INICIAIS, CLASSES } from "./dadosIniciais
 import { storage, persistencia } from "./storage";
 import { temCurva, valorNaCurva } from "./rendaFixa";
 import { buscarSerieBcb, SERIE_CDI, SERIE_IPCA } from "./bcb";
+import { registrarSnapshot } from "./snapshots";
 import {
   valorTotalInvestido,
+  valorInvestidoPorClasse,
   resumoPorClasse,
   calcularRebalanceamento,
   PARAMETROS_PADRAO,
@@ -194,6 +196,20 @@ export function CarteiraProvider({ children }) {
     } catch (e) {
       return { ok: false, atualizados: 0, erro: e.message || "Sem conexão" };
     }
+  }, []);
+
+  const historicoRef = useRef(historico);
+  useEffect(() => { historicoRef.current = historico; }, [historico]);
+
+  // Foto do dia (chamada ao abrir o Dashboard). Nunca fotografa a carteira de exemplo: num aparelho novo
+  // em modo nuvem ela aparece só para demonstração e não deve virar histórico nem ser gravada.
+  const registrarSnapshotDoDia = useCallback(() => {
+    const atuais = ativosRef.current;
+    if (JSON.stringify(atuais) === JSON.stringify(ATIVOS_INICIAIS)) return;
+    const porClasse = Object.fromEntries(CLASSES.map((c) => [c, valorInvestidoPorClasse(atuais, c)]));
+    setSnapshots((prev) =>
+      registrarSnapshot(prev, { agora: new Date(), total: valorTotalInvestido(atuais), porClasse, historico: historicoRef.current })
+    );
   }, []);
 
   const atualizarParametros = useCallback((patch) => setParametros((prev) => ({ ...prev, ...patch })), []);
@@ -464,6 +480,7 @@ export function CarteiraProvider({ children }) {
     parametros,
     atualizarParametros,
     snapshots,
+    registrarSnapshotDoDia,
     setAporte,
     setBrapiToken,
     atualizarCotacaoUnica,

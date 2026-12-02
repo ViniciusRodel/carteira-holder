@@ -1263,3 +1263,13 @@ input[type="number"] {
   color: var(--text-primary);
   font-size: 13px;
 }
+
+/* Renda Fixa: campos estreitos para a linha caber sem rolagem lateral em 1280px */
+table.tabela.tabela--rf .input-tabela { min-width: 0; width: 100%; } /* vence o min-width de responsivo.css */
+table.tabela--rf td { padding-left: 6px; padding-right: 6px; }
+table.tabela--rf td:nth-child(2) { width: 96px; }
+table.tabela--rf td:nth-child(4) { width: 84px; }
+table.tabela--rf td:nth-child(5) { width: 72px; }
+table.tabela--rf td:nth-child(7) { width: 92px; }
+table.tabela--rf td:nth-child(6),
+table.tabela--rf td:nth-child(8) { width: 128px; }

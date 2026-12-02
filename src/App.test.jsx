@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { criarSupabaseFalso } from "./test/supabaseFalso";
 import { desligarNuvem, storage } from "./lib/storage";
 
@@ -48,7 +48,9 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
     expect(screen.getAllByText(/R\$\s300,00/).length).toBeGreaterThan(0); // 3 × R$ 100 da nuvem, não o seed
-    expect(screen.getByText("Sincronizado na nuvem")).toBeTruthy();
+    // abrir o Dashboard grava a foto do dia; o status volta a "sincronizado" quando a escrita termina
+    await waitFor(() => expect(clienteAtual.upserts.flat().some((l) => l.doc_id === "snapshots")).toBe(true), { timeout: 3000 });
+    expect(await screen.findByText("Sincronizado na nuvem", {}, { timeout: 3000 })).toBeTruthy();
     expect(screen.getByText("fulano")).toBeTruthy();
   });
 

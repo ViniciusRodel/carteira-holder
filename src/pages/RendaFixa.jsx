@@ -61,14 +61,14 @@ export default function RendaFixa() {
                 : "Valor bruto na curva: sem IR, sem marcação a mercado. Só busca quando você clica."}
         </p>
         <div className="tabela-wrap">
-          <table className="tabela tabela--cards">
+          <table className="tabela tabela--cards tabela--rf">
             <thead>
               <tr>
                 <th>Título</th>
                 <th>Emissor</th>
                 <th className="alinhar-centro">FGC</th>
                 <th>Indexador</th>
-                <th className="alinhar-direita">Taxa (%)</th>
+                <th className="alinhar-direita" title="% do CDI para CDI; % ao ano para pré e IPCA+">Taxa (%)</th>
                 <th>Aplicação</th>
                 <th className="alinhar-direita">Valor aplicado</th>
                 <th>Vencimento</th>
