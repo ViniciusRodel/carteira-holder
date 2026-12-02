@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { ATIVOS_INICIAIS, METAS_CLASSE_INICIAIS, CLASSES } from "./dadosIniciais";
 import { storage, persistencia } from "./storage";
+import { temCurva, valorNaCurva } from "./rendaFixa";
+import { buscarSerieBcb, SERIE_CDI, SERIE_IPCA } from "./bcb";
 import {
   valorTotalInvestido,
   resumoPorClasse,
@@ -56,6 +58,7 @@ export function CarteiraProvider({ children }) {
     erro: null,
   });
   const [cacheProventos, setCacheProventos] = useState(() => storage.carregarProventos());
+  const [indices, setIndices] = useState(() => storage.carregarIndices());
   const [statusProventos, setStatusProventos] = useState({
     atualizadoEm: null,
     atualizando: false,
@@ -83,6 +86,7 @@ export function CarteiraProvider({ children }) {
   useEffect(() => storage.salvarBrapiToken(brapiToken), [brapiToken]);
   useEffect(() => storage.salvarHistorico(historico), [historico]);
   useEffect(() => storage.salvarProventos(cacheProventos), [cacheProventos]);
+  useEffect(() => storage.salvarIndices(indices), [indices]);
 
   const brapiTokenRef = useRef(brapiToken);
   useEffect(() => { brapiTokenRef.current = brapiToken; }, [brapiToken]);
@@ -155,6 +159,35 @@ export function CarteiraProvider({ children }) {
   // Ref para acessar ativos atuais dentro do intervalo sem dependência no useEffect
   const ativosRef = useRef(ativos);
   useEffect(() => { ativosRef.current = ativos; }, [ativos]);
+
+  // Renda Fixa na curva: busca CDI/IPCA no Banco Central (só ao clicar) e grava o valor bruto como cotação × 1.
+  // O valor aplicado vira o preço médio, para rentabilidade e posição a custo.
+  const atualizarRendaFixa = useCallback(async () => {
+    const comCurva = ativosRef.current.filter((a) => a.classe === "Renda Fixa" && temCurva(a));
+    if (comCurva.length === 0) {
+      return { ok: false, atualizados: 0, erro: "Nenhum título com indexador, taxa, data e valor aplicado preenchidos" };
+    }
+    const desde = comCurva.map((a) => a.dataAplicacao).sort()[0];
+    try {
+      const precisaIpca = comCurva.some((a) => a.indexador === "IPCA");
+      const [cdi, ipca] = await Promise.all([
+        buscarSerieBcb(SERIE_CDI, desde),
+        precisaIpca ? buscarSerieBcb(SERIE_IPCA, desde) : [],
+      ]);
+      const novos = { buscadoEm: new Date().toISOString(), cdi, ipca };
+      setIndices(novos);
+      setAtivos((prev) =>
+        prev.map((a) => {
+          if (a.classe !== "Renda Fixa" || !temCurva(a)) return a;
+          const valor = valorNaCurva(a, novos);
+          return { ...a, cotacao: Math.round(valor * 100) / 100, quantidade: 1, precoMedio: a.valorAplicado };
+        })
+      );
+      return { ok: true, atualizados: comCurva.length, ate: cdi[cdi.length - 1]?.data ?? null };
+    } catch (e) {
+      return { ok: false, atualizados: 0, erro: e.message || "Sem conexão" };
+    }
+  }, []);
 
   const atualizarAtivo = useCallback((codigo, patch) => {
     setAtivos((prev) => prev.map((a) => (a.codigo === codigo ? { ...a, ...patch } : a)));
@@ -417,6 +450,8 @@ export function CarteiraProvider({ children }) {
     resumoProventos,
     statusProventos,
     cacheProventos,
+    indices,
+    atualizarRendaFixa,
     setAporte,
     setBrapiToken,
     atualizarCotacaoUnica,

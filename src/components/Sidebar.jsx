@@ -10,6 +10,7 @@ const ITENS = [
   { to: "/meta-classes", label: "Metas por classe", icone: IconeMetaClasses },
   { to: "/meta-ativos", label: "Metas por ativo", icone: IconeMetaAtivos },
   { to: "/posicao-atual", label: "Posição Atual", icone: IconePosicao },
+  { to: "/renda-fixa", label: "Renda Fixa", icone: IconeRendaFixa },
   { to: "/rebalanceamento", label: "Rebalanceamento", curto: "Rebalancear", icone: IconeRebalanceamento },
   { to: "/proventos", label: "Proventos", icone: IconeProventos },
   { to: "/historico", label: "Histórico", icone: IconeHistorico },
@@ -237,6 +238,14 @@ function IconeProjecao() {
       <rect x="3.5" y="11" width="2.6" height="4.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
       <rect x="7.7" y="8" width="2.6" height="7.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
       <rect x="11.9" y="4" width="2.6" height="11.5" rx="0.6" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}
+function IconeRendaFixa() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path d="M2.5 7.5L9 3l6.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4.5 8v5M9 8v5M13.5 8v5M2.5 15h13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

@@ -15,6 +15,7 @@ const KEYS = {
   BRAPI_TOKEN: "carteira:brapiToken",
   HISTORICO: "carteira:historico",
   PROVENTOS: "carteira:proventos",
+  INDICES: "carteira:indices", // CDI/IPCA do Banco Central: cache por aparelho, não vai para a nuvem
 };
 
 const CACHE_PROVENTOS_VAZIO = { buscadoEm: null, porAtivo: {} };
@@ -208,6 +209,12 @@ export const storage = {
   },
   salvarProventos(cache) {
     safeSet(KEYS.PROVENTOS, cache);
+  },
+  carregarIndices() {
+    return safeGet(KEYS.INDICES, { buscadoEm: null, cdi: [], ipca: [] });
+  },
+  salvarIndices(indices) {
+    safeSet(KEYS.INDICES, indices);
   },
   limparTudo() {
     Object.values(KEYS).forEach((k) => {

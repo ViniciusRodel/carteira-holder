@@ -5,6 +5,8 @@ import { montarRelatorio, csvPosicao, csvHistorico, CLASSES_DOLARIZADAS } from "
 import GraficoBarras from "../components/GraficoBarras";
 import DistanciaMeta from "../components/DistanciaMeta";
 import ClassePill from "../components/ClassePill";
+import { TabelaFgc, TabelaVencimentos } from "./RendaFixa";
+import { escadaVencimentos, exposicaoFgc, temCurva } from "../lib/rendaFixa";
 import {
   formatarMoeda,
   formatarNumero,
@@ -75,6 +77,7 @@ export default function Relatorio() {
       <Concentracao r={r} />
       <PrecoTeto r={r} />
       <ProventosECambio r={r} />
+      <RendaFixaResumo ativos={ativos} />
       <ProximoAporte aporte={r.aporte} />
       <PosicaoCompleta r={r} />
       <HistoricoOperacoes historico={historico} />
@@ -421,6 +424,23 @@ function ProventosECambio({ r }) {
   );
 }
 
+function RendaFixaResumo({ ativos }) {
+  const escada = escadaVencimentos(ativos);
+  const total = escada.reduce((acc, e) => acc + e.valor, 0);
+  const rf = ativos.filter((a) => a.classe === "Renda Fixa" && a.quantidade > 0);
+  const naCurva = rf.filter(temCurva).length;
+  return (
+    <Secao id="rel-rf" titulo="Renda fixa: FGC e vencimentos">
+      <p className="relatorio-nota">
+        {naCurva} de {rf.length} títulos com saldo são calculados na curva (CDI/IPCA do Banco Central); os demais
+        têm o saldo digitado.
+      </p>
+      <TabelaFgc fgc={exposicaoFgc(ativos)} />
+      <TabelaVencimentos escada={escada} total={total} />
+    </Secao>
+  );
+}
+
 function ProximoAporte({ aporte }) {
   return (
     <Secao id="rel-aporte" titulo="Próximo aporte">
@@ -584,6 +604,8 @@ const FORMULAS = [
   ["Nº efetivo de ativos", "1 ÷ HHI: quantos ativos de peso igual dariam a mesma concentração"],
   ["Margem até o teto", "cotação ÷ preço-teto − 1 (só ativos com teto > 0)"],
   ["Recebidos ÷ valor atual", "proventos pagos desde 1º de janeiro × quantidade atual ÷ valor atual"],
+  ["Renda fixa na curva", "CDI: aplicado × Π(1 + CDI dia × % do CDI); pré: aplicado × (1 + taxa)^(dias úteis/252); IPCA+: aplicado × Π(1 + IPCA mês) × (1 + taxa)^(du/252)"],
+  ["FGC", "soma por emissor de CDB/RDB/LCI/LCA/LC (ou marcados); excedente = valor − R$ 250 mil"],
   ["Sugestão de aporte", "aporte × déficit do ativo ÷ soma dos déficits; quantidade arredondada para baixo (inteira, ou 8 casas em cripto)"],
 ];
 
@@ -592,7 +614,7 @@ const LIMITACOES = [
   "Sem série histórica de preços: não há volatilidade, correlação, drawdown nem índice de Sharpe.",
   "Sem benchmark (CDI, IPCA, Ibovespa, IFIX, S&P 500) e sem câmbio USD/BRL.",
   "A data da cotação não é guardada por ativo: o valor é a última cotação salva, buscada ou digitada.",
-  "Renda fixa é cadastrada como 1 unidade × saldo digitado; não há marcação a mercado.",
+  "Renda fixa sem indexador tem o saldo digitado; com indexador, é o valor bruto na curva (sem IR, sem marcação a mercado; IPCA sem pró-rata do mês corrente).",
   "Proventos usam a quantidade atual, não a da data-com, e só cobrem o ano corrente e os previstos.",
   "Sem setor ou segmento por ativo: a concentração é medida por ativo e por classe.",
 ];
