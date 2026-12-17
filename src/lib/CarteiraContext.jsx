@@ -241,6 +241,14 @@ export function CarteiraProvider({ children }) {
     });
   }, []);
 
+  const definirInclusao = useCallback((codigos, incluir) => {
+    setExcluidos((prev) => {
+      const next = new Set(prev);
+      codigos.forEach((c) => (incluir ? next.delete(c) : next.add(c)));
+      return next;
+    });
+  }, []);
+
   const resetarParaExemplo = useCallback(() => {
     setHistorico([]);
     setSnapshots([]); // fotos da carteira anterior virariam uma "valorização" falsa
@@ -490,6 +498,7 @@ export function CarteiraProvider({ children }) {
     removerAtivo,
     atualizarMetaClasse,
     alternarExclusao,
+    definirInclusao,
     resetarParaExemplo,
     atualizarCotacoes,
     atualizarProventos,

@@ -322,6 +322,13 @@ td.negativo { color: var(--negative); }
   transform: translateX(16px);
 }
 
+.th-incluir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ---------- Badge de validação ---------- */
 .badge-status {
   display: inline-flex;

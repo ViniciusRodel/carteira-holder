@@ -18,7 +18,7 @@ const COLUNAS_MOBILE = [
 ];
 
 export default function Rebalanceamento() {
-  const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, total, atualizarAtivo, adicionarHistorico, parametros, atualizarParametros } = useCarteira();
+  const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, definirInclusao, total, atualizarAtivo, adicionarHistorico, parametros, atualizarParametros } = useCarteira();
   const [classeFiltro, setClasseFiltro] = useState("Todos");
   const [modal, setModal] = useState(MODAL_VAZIO);
   const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao("valorAportar", "desc");
@@ -77,6 +77,8 @@ export default function Rebalanceamento() {
   }, [plano, classeFiltro, ordenacao]);
 
   const totalAportar = plano.reduce((acc, r) => acc + r.valorAportar, 0);
+  // o interruptor do cabeçalho vale para as linhas visíveis (respeita a aba de classe)
+  const todosIncluidos = filtrados.length > 0 && filtrados.every((r) => !excluidos.has(r.codigo));
 
   function comprarSugerido(r) {
     if (r.qtdComprar <= 0 || executados.has(r.codigo)) return;
@@ -248,7 +250,16 @@ export default function Rebalanceamento() {
                 {th("pctAtual", "% Atual", "alinhar-direita col-media", "Percentual atual do ativo na carteira total")}
                 {th("pctMeta", "% Meta", "alinhar-direita col-media", "Percentual alvo do ativo na carteira total (nota × meta da classe)")}
                 {th("pctDiferenca", "% Dif.", "alinhar-direita", "Diferença entre % atual e % meta. Negativo = abaixo da meta (precisa comprar)")}
-                <th className="alinhar-centro">Incluir?</th>
+                <th className="alinhar-centro">
+                  <div className="th-incluir">
+                    Incluir?
+                    <Toggle
+                      ligado={todosIncluidos}
+                      onChange={(incluir) => definirInclusao(filtrados.map((r) => r.codigo), incluir)}
+                      ariaLabel={`Incluir todos os ativos de ${classeFiltro} no cálculo`}
+                    />
+                  </div>
+                </th>
                 {th("qtdComprar", "Qtd. sug.", "alinhar-direita", "Quantidade sugerida com base na proporção do déficit de cada ativo no aporte")}
                 {th("vlrCompra", "Vlr. compra", "alinhar-direita", "Valor total da compra sugerida (qtd sugerida × cotação)")}
                 <th className="alinhar-centro col-sticky-right">OP</th>

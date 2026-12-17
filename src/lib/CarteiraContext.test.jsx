@@ -207,6 +207,19 @@ describe("atualizarCotacoes — atualização em lote", () => {
   }, 10000);
 });
 
+describe("definirInclusao", () => {
+  it("exclui e reinclui só os códigos informados, sem mexer nos demais", () => {
+    const { result } = renderCarteira();
+
+    act(() => result.current.alternarExclusao("C"));
+    act(() => result.current.definirInclusao(["A", "B"], false));
+    expect([...result.current.excluidos].sort()).toEqual(["A", "B", "C"]);
+
+    act(() => result.current.definirInclusao(["A", "B"], true));
+    expect([...result.current.excluidos]).toEqual(["C"]);
+  });
+});
+
 describe("resetarParaExemplo", () => {
   it("restaura ativos, metas, aporte e exclusões para os valores iniciais e limpa o histórico", async () => {
     const { result } = renderCarteira();
