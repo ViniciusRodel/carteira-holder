@@ -322,6 +322,13 @@ td.negativo { color: var(--negative); }
   transform: translateX(16px);
 }
 
+.th-incluir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ---------- Badge de validação ---------- */
 .badge-status {
   display: inline-flex;
@@ -553,6 +560,28 @@ td.negativo { color: var(--negative); }
 .rebal-resumo {
   display: flex;
   gap: 32px;
+}
+
+.rebal-regras {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.rebal-regra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.rebal-regra-num {
+  width: 72px;
+  padding: 6px 8px;
 }
 
 .rebal-resumo-valor {
@@ -1231,3 +1260,23 @@ input[type="number"] {
   white-space: nowrap;
   border: 0;
 }
+
+/* Alerta de desvio no Dashboard (banda de tolerância definida no Rebalanceamento) */
+.dashboard-alerta {
+  margin: -8px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+/* Renda Fixa: campos estreitos para a linha caber sem rolagem lateral em 1280px */
+table.tabela.tabela--rf .input-tabela { min-width: 0; width: 100%; } /* vence o min-width de responsivo.css */
+table.tabela--rf td { padding-left: 6px; padding-right: 6px; }
+table.tabela--rf td:nth-child(2) { width: 96px; }
+table.tabela--rf td:nth-child(4) { width: 84px; }
+table.tabela--rf td:nth-child(5) { width: 72px; }
+table.tabela--rf td:nth-child(7) { width: 92px; }
+table.tabela--rf td:nth-child(6),
+table.tabela--rf td:nth-child(8) { width: 128px; }

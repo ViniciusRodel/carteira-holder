@@ -1,12 +1,15 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useCarteira } from "../lib/CarteiraContext";
 import CardClasse from "../components/CardClasse";
 import GraficoBarras from "../components/GraficoBarras";
 import DistanciaMeta from "../components/DistanciaMeta";
-import { formatarMoeda } from "../lib/formato";
+import EvolucaoPatrimonio from "../components/EvolucaoPatrimonio";
+import { formatarMoeda, formatarPontos } from "../lib/formato";
 
 export default function Dashboard() {
-  const { resumoClasses, total, resetarParaExemplo } = useCarteira();
+  const { resumoClasses, total, resetarParaExemplo, parametros, snapshots, registrarSnapshotDoDia, indices } = useCarteira();
+  useEffect(() => registrarSnapshotDoDia(), [registrarSnapshotDoDia]);
+  const foraDaBanda = resumoClasses.filter((r) => Math.abs(r.pctAtual - r.pctMeta) > parametros.bandaPp / 100);
   const [confirmando, setConfirmando] = useState(false);
 
   function handleRedefinir() {
@@ -46,6 +49,13 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {total > 0 && foraDaBanda.length > 0 && (
+        <p className="dashboard-alerta" role="status">
+          Fora da banda de ±{parametros.bandaPp} p.p.:{" "}
+          {foraDaBanda.map((r) => `${r.classe} (${formatarPontos(r.pctAtual - r.pctMeta, 1)})`).join(", ")}
+        </p>
+      )}
+
       <div className="cards-grid">
         {resumoClasses.map((r) => (
           <CardClasse key={r.classe} {...r} />
@@ -55,6 +65,10 @@ export default function Dashboard() {
       <div className="graficos-grid">
         <GraficoBarras dados={resumoClasses} titulo="Peso de cada classe hoje e a meta" />
         <DistanciaMeta resumoClasses={resumoClasses} total={total} />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <EvolucaoPatrimonio snapshots={snapshots} cdiCache={indices.cdi} />
       </div>
     </div>
   );

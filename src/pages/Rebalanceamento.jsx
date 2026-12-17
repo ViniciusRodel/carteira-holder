@@ -7,7 +7,7 @@ import Toggle from "../components/Toggle";
 import OrdenarMobile from "../components/OrdenarMobile";
 import { formatarMoeda, formatarNumero, formatarQuantidade, formatarPercentual, formatarPercentualComSinal } from "../lib/formato";
 import { useToast } from "../lib/useToast";
-import { casasQuantidade } from "../lib/calculos";
+import { casasQuantidade, precoMedioAposCompra } from "../lib/calculos";
 
 const MODAL_VAZIO = { aberto: false, ativo: null, tipo: "comprar", qtd: "" };
 const COLUNAS_MOBILE = [
@@ -18,7 +18,7 @@ const COLUNAS_MOBILE = [
 ];
 
 export default function Rebalanceamento() {
-  const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, total, atualizarAtivo, adicionarHistorico } = useCarteira();
+  const { classes, ativos, rebalanceamento, aporte, setAporte, excluidos, alternarExclusao, definirInclusao, total, atualizarAtivo, adicionarHistorico, parametros, atualizarParametros } = useCarteira();
   const [classeFiltro, setClasseFiltro] = useState("Todos");
   const [modal, setModal] = useState(MODAL_VAZIO);
   const { ordenacao, alternarOrdem, definirOrdem } = useOrdenacao("valorAportar", "desc");
@@ -77,13 +77,17 @@ export default function Rebalanceamento() {
   }, [plano, classeFiltro, ordenacao]);
 
   const totalAportar = plano.reduce((acc, r) => acc + r.valorAportar, 0);
+  // o interruptor do cabeçalho vale para as linhas visíveis (respeita a aba de classe)
+  const todosIncluidos = filtrados.length > 0 && filtrados.every((r) => !excluidos.has(r.codigo));
 
   function comprarSugerido(r) {
     if (r.qtdComprar <= 0 || executados.has(r.codigo)) return;
     congelarPlano();
-    const atual = ativos.find((a) => a.codigo === r.codigo);
-    const baseQtd = atual ? atual.quantidade : r.quantidade;
-    atualizarAtivo(r.codigo, { quantidade: baseQtd + r.qtdComprar });
+    const atual = ativos.find((a) => a.codigo === r.codigo) ?? r;
+    atualizarAtivo(r.codigo, {
+      quantidade: atual.quantidade + r.qtdComprar,
+      precoMedio: precoMedioAposCompra(atual.quantidade, atual.precoMedio, r.qtdComprar, r.cotacao),
+    });
     setAporte(Math.max(0, Math.round((aporte - r.vlrCompra) * 100) / 100));
     setExecutados((prev) => new Set(prev).add(r.codigo));
     addToast(`Comprado ${r.qtdComprar} × ${r.codigo} — ${formatarMoeda(r.vlrCompra)}`, "compra");
@@ -108,11 +112,13 @@ export default function Rebalanceamento() {
     if (!(qtd > 0)) return;
     const { ativo, tipo } = modal;
     if (tipo === "vender" && qtd > ativo.quantidade) return;
-    const novaQtd =
+    const atual = ativos.find((a) => a.codigo === ativo.codigo) ?? ativo;
+    atualizarAtivo(
+      ativo.codigo,
       tipo === "comprar"
-        ? ativo.quantidade + qtd
-        : ativo.quantidade - qtd;
-    atualizarAtivo(ativo.codigo, { quantidade: novaQtd });
+        ? { quantidade: atual.quantidade + qtd, precoMedio: precoMedioAposCompra(atual.quantidade, atual.precoMedio, qtd, ativo.cotacao) }
+        : { quantidade: atual.quantidade - qtd }
+    );
     const valorTotal = qtd * ativo.cotacao;
     const valor = formatarMoeda(valorTotal);
     if (tipo === "comprar") {
@@ -167,6 +173,43 @@ export default function Rebalanceamento() {
             <span className="rebal-aporte-aviso">Sugestões desatualizadas — clique em Recalcular</span>
           )}
         </div>
+        <fieldset className="rebal-regras">
+          <legend className="kpi-bloco-label">Regras opcionais</legend>
+          <label className="rebal-regra">
+            <input
+              type="checkbox"
+              checked={parametros.usarBanda}
+              onChange={(e) => atualizarParametros({ usarBanda: e.target.checked })}
+            />
+            Priorizar classes abaixo da meta por mais de
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              inputMode="decimal"
+              className="input-base num rebal-regra-num"
+              aria-label="Banda de tolerância em pontos percentuais"
+              value={parametros.bandaPp}
+              onChange={(e) => atualizarParametros({ bandaPp: Math.max(0, parseFloat(e.target.value) || 0) })}
+            />
+            p.p.
+          </label>
+          <label className="rebal-regra">
+            Limite por ativo
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              inputMode="decimal"
+              className="input-base num rebal-regra-num"
+              aria-label="Limite de peso por ativo em % da carteira (0 desliga)"
+              value={parametros.limiteAtivoPct}
+              onChange={(e) => atualizarParametros({ limiteAtivoPct: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)) })}
+            />
+            % da carteira (0 = sem limite)
+          </label>
+        </fieldset>
         <div className="rebal-resumo">
           <div>
             <span className="kpi-bloco-label">Total investido</span>
@@ -207,7 +250,16 @@ export default function Rebalanceamento() {
                 {th("pctAtual", "% Atual", "alinhar-direita col-media", "Percentual atual do ativo na carteira total")}
                 {th("pctMeta", "% Meta", "alinhar-direita col-media", "Percentual alvo do ativo na carteira total (nota × meta da classe)")}
                 {th("pctDiferenca", "% Dif.", "alinhar-direita", "Diferença entre % atual e % meta. Negativo = abaixo da meta (precisa comprar)")}
-                <th className="alinhar-centro">Incluir?</th>
+                <th className="alinhar-centro">
+                  <div className="th-incluir">
+                    Incluir?
+                    <Toggle
+                      ligado={todosIncluidos}
+                      onChange={(incluir) => definirInclusao(filtrados.map((r) => r.codigo), incluir)}
+                      ariaLabel={`Incluir todos os ativos de ${classeFiltro} no cálculo`}
+                    />
+                  </div>
+                </th>
                 {th("qtdComprar", "Qtd. sug.", "alinhar-direita", "Quantidade sugerida com base na proporção do déficit de cada ativo no aporte")}
                 {th("vlrCompra", "Vlr. compra", "alinhar-direita", "Valor total da compra sugerida (qtd sugerida × cotação)")}
                 <th className="alinhar-centro col-sticky-right">OP</th>

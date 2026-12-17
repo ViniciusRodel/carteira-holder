@@ -93,3 +93,12 @@ describe("assinarMudancas", () => {
     expect(cliente.canais.size).toBe(0);
   });
 });
+
+describe("criarEscritor — banco sem a migração", () => {
+  it("transforma a violação de CHECK num erro permanente com a instrução", async () => {
+    const cliente = { from: () => ({ upsert: async () => ({ error: { code: "23514", message: "violates check" } }) }) };
+    const erro = await criarEscritor(cliente, "u1")("snapshots", []).catch((e) => e);
+    expect(erro.permanente).toBe(true);
+    expect(erro.message).toMatch(/2026-12-02-novos-docs\.sql/);
+  });
+});

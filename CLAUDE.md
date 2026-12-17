@@ -72,6 +72,13 @@ src/
     Historico.jsx           # Registro de todas as operações realizadas
     Historico.test.jsx      # Confirmação dupla do botão "Limpar histórico"
     Projecao.jsx            # Simulador de juros compostos (valor inicial, % a.a. efetiva, aporte mensal); estado local
+    Relatorio.jsx           # Relatório da Carteira: resumo em frases, alocação, concentração (HHI), preço-teto, câmbio,
+                            #   proventos, próximo aporte, anexos (posição/histórico), metodologia e limitações.
+                            #   PDF = window.print() ("Salvar como PDF"); CSV ; com vírgula decimal e BOM
+    Relatorio.test.jsx
+    RendaFixa.jsx           # Títulos de RF: indexador (CDI/Pré/IPCA+), taxa, aplicação, valor aplicado, vencimento,
+                            #   emissor, FGC; "Atualizar pela curva" (BCB, só ao clicar); exposição ao FGC e vencimentos
+    RendaFixa.test.jsx
 
   components/
     Sidebar.jsx             # Sidebar (desktop) + barra superior e barra inferior com menu "Mais" (≤ 900px).
@@ -117,6 +124,13 @@ src/
     useOrdenacao.test.js
     useLarguraElemento.js   # Hook: largura real do contêiner (ResizeObserver) — gráficos SVG se desenham 1:1 no celular, sem rolagem lateral
     useToast.js             # Hook de toast local por tela (usado em Rebalanceamento.jsx e Cotacoes.jsx)
+    relatorio.js            # Puro: montarRelatorio (desvios, HHI, nº efetivo, margem até o teto, exposição USD,
+                            #   yield sobre valor atual, frases do resumo), fonteCotacao, csvPosicao, csvHistorico
+    relatorio.test.js
+    rendaFixa.js            # Puro: valor na curva (CDI/Pré/IPCA+), FGC por emissor, escada de vencimentos
+    bcb.js                  # APIs abertas do Banco Central: SGS (CDI 12, IPCA 433) em janelas de 10 anos, Focus (IPCA)
+    snapshots.js            # Puro: foto diária do patrimônio (aportes acumulados foto a foto), resumo da evolução
+    rendaFixa.test.js, snapshots.test.js
 
   styles/
     tokens.css              # Variáveis CSS (cores, espaçamento, tipografia) — tema escuro fixo
@@ -124,7 +138,9 @@ src/
     fonts.css                 # @font-face das fontes embutidas (src/assets/fonts, OFL 1.1)
     graficos.css               # Gráfico principal, lista "Onde falta mais", legendas
     components.css              # Estilos de todos os componentes (tabela, modal, toast, badge, etc.)
-    responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); importado por último
+    responsivo.css              # Breakpoints 900px (navegação mobile) e 600px (tabelas viram cards); só `screen`
+    relatorio.css               # Tela /relatorio + @media print de qualquer tela (papel branco, sem navegação,
+                                #   tabelas inteiras, @page A4 com nº de página); importado por último
 
   test/
     supabaseFalso.js        # Cliente Supabase em memória (tabela, Realtime, auth) para os testes
@@ -150,8 +166,10 @@ vite.config.js             # Config do Vite + bloco `test` do Vitest
   para formar o e-mail da conta (o domínio real fica só no `.env`/Variables). Nenhuma senha/hash no código. 5 falhas de credencial → bloqueio local de 30s.
   Sessão persistida pelo supabase-js (localStorage), então o app abre logado.
 - Banco: `supabase/schema.sql` (rodar no SQL Editor). Uma linha por (usuário, doc), docs `ativos`,
-  `metasClasse`, `aporte`, `excluidos`, `historico`, valor em `jsonb`. RLS: cada usuário só vê as próprias
-  linhas; `anon` sem acesso. Token brapi e cache de proventos **não** vão para a nuvem (ficam por aparelho).
+  `metasClasse`, `aporte`, `excluidos`, `historico`, `parametros`, `snapshots`, valor em `jsonb`. RLS: cada usuário só vê as próprias
+  linhas; `anon` sem acesso. Token brapi, cache de proventos e cache de CDI/IPCA **não** vão para a nuvem (ficam por aparelho).
+  Mudanças no `check (doc_id in ...)` vão em `supabase/migracoes/` e precisam ser rodadas no Supabase **antes** de publicar;
+  sem a migração, o gravador trata o erro 23514 como permanente (avisa, não retenta, não trava o logout).
 - Fluxo após login (`conectarCarteira`): lê os docs → **se a nuvem está vazia e o aparelho tem carteira
   local, envia a local** (migração do primeiro login: é assim que os dados do PC sobem) → `storage` passa
   a ler da memória e gravar via `gravador` → Realtime (`postgres_changes`, filtro `user_id`) aplica mudanças
@@ -207,6 +225,9 @@ Chaves no localStorage:
 | `carteira:brapiToken` | String do token |
 | `carteira:historico` | Array de operações |
 | `carteira:proventos` | `{ buscadoEm, porAtivo: { [codigo]: Provento[] } }` — cache bruto de dividendos/rendimentos |
+| `carteira:parametros` | `{ usarBanda, bandaPp, limiteAtivoPct }` — regras opcionais do rebalanceamento (nuvem) |
+| `carteira:snapshots` | `[{ data, em, total, porClasse, aportes }]` — foto diária ao abrir o Dashboard; nunca da carteira de exemplo (nuvem) |
+| `carteira:indices` | `{ buscadoEm, cdi, ipca }` — séries do Banco Central (só neste aparelho) |
 
 `resetarParaExemplo()` restaura `ATIVOS_INICIAIS` de `dadosIniciais.js` e limpa o histórico.
 
@@ -356,7 +377,7 @@ O modal manual de compra/venda **não** congela o plano (é operação avulsa).
 
 ## Testes
 
-220 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
+279 testes Vitest + 2 E2E no total. Convenção: arquivo de teste
 sempre ao lado do arquivo testado (`Foo.jsx` → `Foo.test.jsx`), exceto os E2E, que ficam
 em `e2e/` na raiz.
 
@@ -429,7 +450,12 @@ em `e2e/` na raiz.
 
 - [ ] Tooltips nos ícones da sidebar (hover no mobile)
 - [ ] Alertas de desvio de meta (ex: quando classe está > 5% fora do alvo)
-- [ ] Exportar carteira como CSV
+- [x] Exportar carteira como CSV (tela Relatório)
+- [x] Evolução analítica (`.claude/commands/evolucao-analitica.md`, local): preço médio e rentabilidade, RF na curva (CDI/IPCA do BCB),
+      Projeção em reais (Focus), fotos diárias e evolução, banda de tolerância/limite por ativo/alertas, FGC e vencimentos, posição a custo
+- [ ] Preço-teto Bazin automático (fase 6): depende do endpoint de dividendos da brapi responder com o token — ver `docs/backlog-dados-externos.md`
+- [ ] Dependem de dado de terceiro sem acesso aberto: `docs/backlog-dados-externos.md`
+- [ ] Data/fonte da cotação gravadas por ativo (rastreabilidade no Relatório)
 - [ ] Modo claro (toggle)
 - [ ] Onboarding para novo usuário
 - [ ] Múltiplas carteiras

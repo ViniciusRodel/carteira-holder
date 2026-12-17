@@ -152,3 +152,26 @@
   font-size: 12px;
   color: var(--text-tertiary);
 }
+
+/* Evolução do patrimônio (EvolucaoPatrimonio.jsx) */
+.evolucao-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px 20px;
+  margin: 8px 0 14px;
+}
+.evolucao-valor {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.evolucao .relatorio-nota { padding: 10px 0 0; }
+.evolucao-legenda {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+  vertical-align: middle;
+}
+.evolucao-legenda--aportes { border-top: 2px dashed var(--text-tertiary); }
+.relatorio-graficos--um { grid-template-columns: minmax(0, 1fr); }

@@ -10,6 +10,8 @@ import Rebalanceamento from "./pages/Rebalanceamento";
 import Proventos from "./pages/Proventos";
 import Historico from "./pages/Historico";
 import Projecao from "./pages/Projecao";
+import Relatorio from "./pages/Relatorio";
+import RendaFixa from "./pages/RendaFixa";
 import Login from "./pages/Login";
 import { CarteiraProvider } from "./lib/CarteiraContext";
 import { AuthProvider, useAuth } from "./lib/AuthContext";
@@ -106,6 +108,8 @@ function AreaApp() {
               <Route path="/proventos" element={<Proventos />} />
               <Route path="/historico" element={<Historico />} />
               <Route path="/projecao" element={<Projecao />} />
+              <Route path="/relatorio" element={<Relatorio />} />
+              <Route path="/renda-fixa" element={<RendaFixa />} />
             </Routes>
           </main>
         </div>

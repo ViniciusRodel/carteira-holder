@@ -57,3 +57,11 @@ export function formatarNumero(valor, casasDecimais) {
   }
   return formatadorNumero.format(valor);
 }
+
+// Diferença entre dois percentuais em pontos percentuais: 0.0123 → "+1,23 p.p."
+export function formatarPontos(valor, casasDecimais = 2) {
+  if (valor === null || valor === undefined || Number.isNaN(valor)) return "—";
+  const pp = valor * 100;
+  const sinal = pp > 0 ? "+" : "";
+  return `${sinal}${virgula(pp.toFixed(casasDecimais))} p.p.`;
+}

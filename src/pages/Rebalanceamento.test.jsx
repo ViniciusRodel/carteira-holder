@@ -231,3 +231,39 @@ describe("Rebalanceamento — modal manual de compra/venda", () => {
     expect(document.querySelector(".modal-caixa")).toBeTruthy();
   });
 });
+
+describe("Rebalanceamento — preço médio", () => {
+  const ativoSalvo = (codigo) =>
+    JSON.parse(localStorage.getItem("carteira:ativos")).find((a) => a.codigo === codigo);
+
+  it("compra sugerida recalcula o preço médio ponderado", () => {
+    localStorage.setItem("carteira:ativos", JSON.stringify([{ ...ATIVOS_SEED[0], precoMedio: 8 }, ATIVOS_SEED[1]]));
+    render(
+      <CarteiraProvider>
+        <Rebalanceamento />
+      </CarteiraProvider>
+    );
+
+    fireEvent.click(linhaDoAtivo("ITUB3").querySelector(".rebal-op-btn--comprar"));
+
+    // (1 × 8 + 100 × 10) / 101
+    expect(ativoSalvo("ITUB3").precoMedio).toBeCloseTo(1008 / 101, 10);
+  });
+
+  it("venda manual não muda o preço médio", () => {
+    localStorage.setItem("carteira:ativos", JSON.stringify([ATIVOS_SEED[0], { ...ATIVOS_SEED[1], precoMedio: 7 }]));
+    render(
+      <CarteiraProvider>
+        <Rebalanceamento />
+      </CarteiraProvider>
+    );
+
+    const modal = abrirModalManual("PETR4");
+    fireEvent.click(modal.querySelector(".modal-tipo-btn--venda"));
+    fireEvent.change(getInputQtd(modal), { target: { value: "10" } });
+    fireEvent.click(within(modal).getByRole("button", { name: "Vender" }));
+
+    expect(ativoSalvo("PETR4").quantidade).toBe(90);
+    expect(ativoSalvo("PETR4").precoMedio).toBe(7);
+  });
+});

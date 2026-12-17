@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { PARAMETROS_PADRAO } from "./calculos";
 import React from "react";
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
@@ -206,6 +207,19 @@ describe("atualizarCotacoes — atualização em lote", () => {
   }, 10000);
 });
 
+describe("definirInclusao", () => {
+  it("exclui e reinclui só os códigos informados, sem mexer nos demais", () => {
+    const { result } = renderCarteira();
+
+    act(() => result.current.alternarExclusao("C"));
+    act(() => result.current.definirInclusao(["A", "B"], false));
+    expect([...result.current.excluidos].sort()).toEqual(["A", "B", "C"]);
+
+    act(() => result.current.definirInclusao(["A", "B"], true));
+    expect([...result.current.excluidos]).toEqual(["C"]);
+  });
+});
+
 describe("resetarParaExemplo", () => {
   it("restaura ativos, metas, aporte e exclusões para os valores iniciais e limpa o histórico", async () => {
     const { result } = renderCarteira();
@@ -215,9 +229,12 @@ describe("resetarParaExemplo", () => {
       result.current.adicionarHistorico({ codigo: "X", tipo: "compra" });
       result.current.setAporte(9999);
       result.current.alternarExclusao("X");
+      result.current.atualizarParametros({ usarBanda: true, limiteAtivoPct: 10 });
     });
+    act(() => result.current.registrarSnapshotDoDia());
 
     expect(result.current.historico.length).toBe(1);
+    expect(result.current.snapshots.length).toBe(1);
 
     act(() => {
       result.current.resetarParaExemplo();
@@ -228,6 +245,15 @@ describe("resetarParaExemplo", () => {
     expect(result.current.aporte).toBe(1000);
     expect(result.current.excluidos.size).toBe(0);
     expect(result.current.historico).toEqual([]);
+    expect(result.current.snapshots).toEqual([]);
+    expect(result.current.parametros).toEqual(PARAMETROS_PADRAO);
+  });
+
+  it("nunca fotografa a carteira de exemplo", () => {
+    const { result } = renderCarteira();
+    act(() => result.current.resetarParaExemplo());
+    act(() => result.current.registrarSnapshotDoDia());
+    expect(result.current.snapshots).toEqual([]);
   });
 });
 

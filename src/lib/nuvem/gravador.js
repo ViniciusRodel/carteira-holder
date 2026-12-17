@@ -48,6 +48,10 @@ export function criarGravador(
           await escrever(docId, valor);
           erro = null;
         } catch (e) {
+          if (e?.permanente) {
+            erro = `Não foi possível salvar "${docId}" na nuvem: ${e.message}.`;
+            continue;
+          }
           erro = `Não foi possível salvar "${docId}" na nuvem (${e?.message ?? e?.code ?? "erro"}). Tentando de novo…`;
           // Recoloca na fila (se nada mais novo chegou) e tenta de novo mais tarde.
           if (!pendentes.has(docId)) pendentes.set(docId, valor);
